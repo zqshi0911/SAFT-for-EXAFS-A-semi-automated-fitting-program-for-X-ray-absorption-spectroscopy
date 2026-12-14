@@ -1,0 +1,3319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XAS AutoFit — 同步辐射 EXAFS 自动拟合平台</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #243247;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(90deg, #0b1324, #172554);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .step-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .step-pill.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .step-pill.done {
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+    .step-arrow { color: #475569; font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(56,189,248,0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.35);
+    }
+    .badge-green {
+      background: rgba(34,197,94,0.16);
+      color: #4ade80;
+      border-color: rgba(34,197,94,0.4);
+    }
+    .badge-amber {
+      background: rgba(245,158,11,0.16);
+      color: #fbbf24;
+      border-color: rgba(245,158,11,0.4);
+    }
+    .badge-muted {
+      background: rgba(148,163,184,0.12);
+      color: var(--muted);
+      border-color: rgba(148,163,184,0.28);
+    }
+    .badge-red {
+      background: rgba(239,68,68,0.16);
+      color: #f87171;
+      border-color: rgba(239,68,68,0.45);
+    }
+    .env-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .env-pill-btn:hover {
+      border-color: var(--accent);
+      background: rgba(30, 41, 59, 0.95);
+    }
+    .env-pill-btn.env-ok {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.12);
+      color: #bbf7d0;
+    }
+    .env-pill-btn.env-missing {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fecaca;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .status-dot.ok {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+    }
+    .status-dot.missing {
+      background: var(--red);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.75);
+    }
+    .top-alert-banner {
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.92), rgba(120, 53, 15, 0.88));
+      border-bottom: 1px solid rgba(248, 113, 113, 0.45);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: #fef2f2;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: calc(100vh - 56px);
+    }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      max-height: calc(100vh - 56px);
+    }
+    .main {
+      padding: 16px 20px;
+      overflow-y: auto;
+      max-height: calc(100vh - 56px);
+    }
+    .section {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      margin-bottom: 11px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--accent);
+      margin: 0 0 9px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .field { margin-bottom: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #334155;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #475569; }
+    .btn:disabled { opacity: 0.5; cursor: wait; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #38bdf8;
+      color: #fff;
+      padding: 9px 14px;
+      font-size: 13.5px;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-green {
+      background: rgba(34,197,94,0.18);
+      border-color: rgba(34,197,94,0.55);
+      color: #86efac;
+    }
+    .btn-green:hover { background: rgba(34,197,94,0.28); }
+    .btn-danger {
+      background: rgba(239,68,68,0.15);
+      border-color: rgba(239,68,68,0.45);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.25); }
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+    .btn-full { width: 100%; }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .mode-btn {
+      padding: 8px 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .mode-btn.active {
+      background: rgba(56,189,248,0.18);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .info-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .info-box b { color: var(--text); }
+    .workspace-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .ws-tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ws-tab {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .ws-tab.active {
+      background: linear-gradient(135deg, rgba(2,132,199,0.28), rgba(37,99,235,0.28));
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 18px; font-weight: 700; margin-top: 3px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .grade-EXCELLENT { color: var(--green); }
+    .grade-GOOD { color: var(--accent); }
+    .grade-WARNING { color: var(--amber); }
+    .grade-POOR { color: var(--red); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+    .tab.active {
+      background: rgba(56,189,248,0.16);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    canvas.plot {
+      width: 100%;
+      height: 360px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+    canvas.plot-sm {
+      width: 100%;
+      height: 265px;
+      background: #0b1220;
+      border: 1px solid #1e293b;
+      border-radius: 7px;
+      display: block;
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .preview-panel {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .preview-panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .pill-group {
+      display: inline-flex;
+      gap: 4px;
+      background: #162033;
+      padding: 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .pill-btn {
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .pill-btn:hover { color: #fff; }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
+    }
+    .reason-banner {
+      margin-top: 10px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.10), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .reason-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+    .reason-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .reason-body {
+      font-size: 12px;
+      color: var(--text);
+      display: grid;
+      gap: 5px;
+    }
+    .reason-row {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      line-height: 1.5;
+    }
+    .reason-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .auto-win-hint {
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin-bottom: 9px;
+      font-size: 11.5px;
+      color: #bae6fd;
+      line-height: 1.45;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(3px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-dialog {
+      width: 100%;
+      max-width: 640px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 13px 16px;
+      background: linear-gradient(90deg, #0b1324, #172554);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .modal-body {
+      padding: 15px 16px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      padding: 11px 16px;
+      background: #162033;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .env-status-grid {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0 12px;
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .env-status-row {
+      display: grid;
+      grid-template-columns: 125px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .env-status-key {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .env-status-val {
+      color: var(--text);
+      font-family: Consolas, Monaco, monospace;
+      font-size: 11.5px;
+      word-break: break-all;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-weight: 600; background: #162033; position: sticky; top: 0; z-index: 1; }
+    .table-scroll {
+      max-height: 310px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #0f172a;
+    }
+    .amp-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 96px;
+    }
+    .amp-bar-bg {
+      flex: 1;
+      height: 7px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .amp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #22c55e);
+      border-radius: 99px;
+    }
+    .preflight-bar {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .preflight-metrics {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+    .diag-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      background: #0f172a;
+      font-size: 12px;
+    }
+    .pill {
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      min-width: 44px;
+      text-align: center;
+    }
+    .pill-PASS { background: rgba(34,197,94,0.2); color: #4ade80; }
+    .pill-WARN { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .pill-FAIL { background: rgba(239,68,68,0.2); color: #f87171; }
+    .downloads { display: flex; flex-wrap: wrap; gap: 8px; }
+    .inline-checks { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .inline-checks label { display: inline-flex; align-items: center; gap: 4px; margin: 0; color: var(--text); cursor: pointer; }
+    .status-bar {
+      padding: 8px 12px;
+      border-radius: 7px;
+      background: rgba(56,189,248,0.12);
+      border: 1px solid rgba(56,189,248,0.3);
+      margin-bottom: 12px;
+      display: none;
+    }
+    .status-bar.error {
+      background: rgba(239,68,68,0.15);
+      border-color: rgba(239,68,68,0.45);
+      color: #fca5a5;
+    }
+    .mod-box {
+      background: #0f172a;
+      border: 1px dashed var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      margin-top: 8px;
+    }
+    .code-line {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 6px;
+      color: #7dd3fc;
+      word-break: break-all;
+    }
+    pre.logbox {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px;
+      max-height: 320px;
+      overflow: auto;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    img.pub-fig {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .row-selected { background: rgba(56, 189, 248, 0.12); }
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar, .main { max-height: none; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .preview-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>
+    <span>⚛ XAS AutoFit</span>
+    <span class="badge">Demeter / IFEFFIT + FEFF6 + COD</span>
+  </h1>
+  <div class="stepper">
+    <span class="step-pill active" id="stepPill1" onclick="focusSidebar()">① 数据与通道</span>
+    <span class="step-arrow">→</span>
+    <span class="step-pill active" id="stepPill2" onclick="switchWorkspace('paths')">② 选晶体 &amp; 预览路径</span>
+    <span class="step-arrow">→</span>
+    <span class="step-pill" id="stepPill3" onclick="switchWorkspace('results')">③ 拟合结果与诊断</span>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <button class="env-pill-btn" id="demeterEnvBtn" onclick="openSettingsModal()" title="配置本机 Demeter / Athena / FEFF6 路径">
+      <span class="status-dot" id="demeterEnvDot"></span>
+      <span id="demeterEnvText">检测 Demeter...</span>
+      <span style="opacity:0.85;">⚙ 环境配置 (Demeter)</span>
+    </button>
+    <span id="calCountBadge" class="badge">已标定 S₀²: 0</span>
+    <button class="btn btn-sm" onclick="refreshMeta()">刷新</button>
+  </div>
+</header>
+
+<div id="demeterAlertBanner" class="top-alert-banner" style="display:none;">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span class="pill pill-FAIL">Demeter 未配置</span>
+    <span id="demeterAlertMsg">未检测到本机 Demeter (Athena/Artemis/FEFF6/IFEFFIT) 引擎，请配置 DemeterPerl 安装目录以启用 EXAFS 预处理与自动拟合。</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <button class="btn btn-sm btn-primary" style="padding:4px 11px;font-size:12px;" onclick="openSettingsModal()">⚙ 配置 Demeter 路径</button>
+    <button class="btn btn-sm" onclick="document.getElementById('demeterAlertBanner').style.display='none'" title="暂时关闭提示">×</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- LEFT SIDEBAR: STEP 1 (DATA, MODE, WINDOWS) -->
+  <aside class="sidebar">
+    <!-- Step 1: Data File -->
+    <div class="section">
+      <div class="section-title">
+        <span>① 数据文件与信号通道</span>
+        <label class="btn btn-sm" style="margin:0;cursor:pointer;">
+          上传数据/CIF
+          <input type="file" id="fileUpload" style="display:none" onchange="uploadDataFile(this)" />
+        </label>
+      </div>
+      <div class="field">
+        <label>选择工作区文件</label>
+        <select id="workspaceSelect" onchange="onSelectWorkspaceFile()"></select>
+      </div>
+      <div class="field">
+        <label>或输入路径 (ASCII / .prj / χ(k) / |χ(R)|)</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="dataFilePath" placeholder="例如 path/to/Cu_foil.dat 或 path/to/sample.dat" />
+          <button class="btn btn-sm" onclick="inspectCurrentFile()">识别</button>
+        </div>
+      </div>
+      <div id="inspectInfo" class="info-box">请选择数据文件并点击“识别”，程序将自动判断元素、吸收边与透射/荧光信噪比。</div>
+      <div class="row" style="margin-top:8px;">
+        <div>
+          <label>吸收元素 (Absorber)</label>
+          <input type="text" id="elementInput" placeholder="Auto (e.g. Pt, Ir)" onchange="onAbsorberChanged()" />
+        </div>
+        <div>
+          <label>吸收边 (Edge)</label>
+          <select id="edgeInput" onchange="onAbsorberChanged()">
+            <option value="">Auto</option>
+            <option value="K">K</option>
+            <option value="L3">L3</option>
+            <option value="L2">L2</option>
+            <option value="L1">L1</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>数据列 / Athena 分组</label>
+        <select id="signalColumnSelect" onchange="onSignalColumnChanged()">
+          <option value="">Auto (推荐列)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Mode & S0^2 -->
+    <div class="section">
+      <div class="section-title"><span>拟合模式与 S₀² 标定</span></div>
+      <div class="mode-tabs">
+        <button class="mode-btn active" id="btnModeFoil" onclick="setMode('foil')">标样标定 S₀² (Foil/氧化物)</button>
+        <button class="mode-btn" id="btnModeSample" onclick="setMode('sample')">样品拟合 CN &amp; 键长</button>
+      </div>
+      <div id="foilOptions">
+        <div class="field">
+          <label>保存标定键名 (留空自动为 Element_Edge)</label>
+          <input type="text" id="calSaveName" placeholder="例如 Cu_K 或 Fe_K_foil" />
+        </div>
+      </div>
+      <div id="sampleOptions" style="display:none;">
+        <div class="row">
+          <div>
+            <label>选用已标定 S₀²</label>
+            <select id="calLoadSelect" onchange="onSelectCalibration()">
+              <option value="">自动匹配元素/边</option>
+            </select>
+          </div>
+          <div>
+            <label>或手动固定 S₀²</label>
+            <input type="number" step="0.001" id="s02FixedInput" placeholder="e.g. 0.813" />
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label>任务名称 (可选)</label>
+        <input type="text" id="fitNameInput" placeholder="留空自动命名" />
+      </div>
+    </div>
+
+    <!-- Windows & Anti-Overfit -->
+    <div class="section">
+      <div class="section-title"><span>窗口、权重与防过拟合设置</span></div>
+      <div class="row">
+        <div><label>k_min (Å⁻¹)</label><input type="number" step="0.5" id="kminInput" placeholder="Auto (3.0)" oninput="onWindowInputLive()" onchange="onKWindowChanged()" /></div>
+        <div><label>k_max (Å⁻¹)</label><input type="number" step="0.5" id="kmaxInput" placeholder="Auto" oninput="onWindowInputLive()" onchange="onKWindowChanged()" /></div>
+      </div>
+      <div class="row">
+        <div><label>R_min (Å)</label><input type="number" step="0.05" id="rminInput" placeholder="Auto" oninput="onWindowInputLive()" onchange="onRWindowChanged()" /></div>
+        <div><label>R_max (Å)</label><input type="number" step="0.05" id="rmaxInput" placeholder="Auto" oninput="onWindowInputLive()" onchange="onRWindowChanged()" /></div>
+      </div>
+      <div class="row">
+        <div><label>Rbkg (Å)</label><input type="number" step="0.05" id="rbkgInput" value="1.0" onchange="onRbkgChanged()" /></div>
+        <div><label>|χ(R)| 模式 k 权重</label>
+          <select id="rmagKwInput"><option value="3" selected>k³</option><option value="2">k²</option><option value="1">k¹</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Demeter 联立拟合 k 权重</label>
+        <div class="inline-checks">
+          <label><input type="checkbox" id="kw1" checked /> k¹</label>
+          <label><input type="checkbox" id="kw2" checked /> k²</label>
+          <label><input type="checkbox" id="kw3" checked /> k³</label>
+        </div>
+      </div>
+      <div class="inline-checks" style="margin-top:6px;">
+        <label><input type="checkbox" id="chkSmartFit" checked /> 智能防发散阶梯拟合（自动共享 σ² / 两步锚定精修）</label>
+        <label><input type="checkbox" id="chkAutoConstrain" checked onchange="schedulePreflight()" /> 自动防过拟合自由度约束 (≤75% N_idp)</label>
+        <label><input type="checkbox" id="chkPresearch" checked /> Python 全局预搜索防相位滑移</label>
+        <label><input type="checkbox" id="chkDemeterProj" checked /> 导出 Athena(.prj) &amp; Artemis(.fpj)</label>
+      </div>
+    </div>
+
+    <div class="info-box" style="margin-bottom:10px;">
+      <b>当前已选拟合路径：</b> <span id="sidebarPathCount" class="badge">0 条（自动默认）</span>
+      <div style="margin-top:4px;font-size:11.5px;">建议先在右侧 <b>「② 晶体与路径工作台」</b> 预览谱图并勾选具体 FEFF 路径，核查合理后再点击拟合。</div>
+    </div>
+
+    <div id="autoWinFitHint" class="auto-win-hint" style="display:none;"></div>
+
+    <button class="btn btn-primary btn-full" id="runFitBtn" onclick="runAutoFit()">▶ 开始自动拟合 (Run Auto-Fit)</button>
+  </aside>
+
+  <!-- RIGHT MAIN AREA -->
+  <main class="main">
+    <div id="statusBar" class="status-bar"></div>
+
+    <!-- Primary Workspace Switcher -->
+    <div class="workspace-tabs">
+      <div class="ws-tab-group">
+        <button class="ws-tab active" id="wsTabPaths" onclick="switchWorkspace('paths')">
+          ② 晶体选择与 FEFF 路径工作台
+          <span id="selectedCountBadge" class="badge badge-green">已选 0 条</span>
+        </button>
+        <button class="ws-tab" id="wsTabResults" onclick="switchWorkspace('results')">
+          ③ 拟合结果、曲线与诊断
+        </button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">
+        可从多个晶体分别预览并累加路径（如 <code>PtO₂</code> 的 Pt-O + <code>Pt₃Co</code> 的 Pt-Co / Pt-Pt）
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- WORKSPACE A: STEP 1B PREVIEW + STEP 2 CRYSTAL PICKER + STEP 3 LIST -->
+    <!-- ================================================================== -->
+    <div id="workspacePaths">
+      <!-- Step 1B: Pre-Fit k-Space & R-Space Preview + Auto Window Reason Panel -->
+      <div class="card" id="preFitPreviewCard">
+        <div class="section-title">
+          <span>Step 1B. 拟合前 k / R 空间谱图预览与自动选窗依据</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="dataPreviewMetaBadge" class="badge badge-muted">等待加载数据</span>
+            <button class="btn btn-sm" id="btnRefreshDataPreview" onclick="previewDataSpectra()">🔄 刷新谱图预览</button>
+            <button class="btn btn-sm" id="btnTogglePreview" onclick="togglePreFitPreview()">▾ 收起</button>
+          </div>
+        </div>
+
+        <div id="preFitPreviewBody">
+          <div class="preview-grid">
+            <!-- Left Canvas: k-space / XANES -->
+            <div class="preview-panel">
+              <div class="preview-toolbar">
+                <span class="preview-panel-title" id="previewLeftTitle">k 空间 k²χ(k)</span>
+                <div class="pill-group">
+                  <button class="pill-btn" id="btnPrevKw1" onclick="setPreviewLeftMode('kspace', 1)">k¹</button>
+                  <button class="pill-btn active" id="btnPrevKw2" onclick="setPreviewLeftMode('kspace', 2)">k²</button>
+                  <button class="pill-btn" id="btnPrevKw3" onclick="setPreviewLeftMode('kspace', 3)">k³</button>
+                  <button class="pill-btn" id="btnPrevXanes" onclick="setPreviewLeftMode('xanes')">XANES</button>
+                </div>
+              </div>
+              <canvas id="previewKCanvas" class="plot-sm" width="580" height="270"></canvas>
+            </div>
+
+            <!-- Right Canvas: R-space -->
+            <div class="preview-panel">
+              <div class="preview-toolbar">
+                <span class="preview-panel-title" id="previewRightTitle">R 空间 |χ(R)|（含已选路径峰位参考线）</span>
+                <div class="pill-group">
+                  <button class="pill-btn active" id="btnPrevRMag" onclick="setPreviewRightMode('mag')">|χ(R)|</button>
+                  <button class="pill-btn" id="btnPrevRBoth" onclick="setPreviewRightMode('both')">|χ(R)| + Re</button>
+                  <button class="pill-btn" id="btnPrevRRe" onclick="setPreviewRightMode('re')">Re[χ(R)]</button>
+                </div>
+              </div>
+              <canvas id="previewRCanvas" class="plot-sm" width="580" height="270"></canvas>
+            </div>
+          </div>
+
+          <!-- Highlighted Auto Window Recommendation & Reason Banner -->
+          <div id="autoWindowReasonBox" class="reason-banner">
+            <div class="reason-header">
+              <div class="reason-title">
+                <span>💡 自动推荐窗口与原因说明 (为何预设此 k / R 范围)</span>
+                <span id="recMetricsBadges" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></span>
+              </div>
+              <button class="btn btn-sm btn-green" id="btnApplyRecWin" onclick="applyRecommendedWindows()" disabled>✓ 采纳推荐 k / R 窗口</button>
+            </div>
+            <div id="autoWindowReasonContent" class="reason-body">
+              <div style="color:var(--muted);">请先在左侧选择或识别 XAS 数据文件，程序将自动提取 k 空间 / R 空间谱图，并给出预设 k / R 窗口的物理原因与信息量 (N_idp / δR)。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2A: Crystal Selector -->
+      <div class="card">
+        <div class="section-title">
+          <span>Step 2A. 选择晶体结构（支持在线 COD / 内置金属 / 本地 CIF / 合成配位对）</span>
+          <span style="font-size:11.5px;color:var(--muted);">无需预存 CIF，支持普通化学式自动检索</span>
+        </div>
+
+        <div class="tabs" id="crystalSourceTabs">
+          <button class="tab active" onclick="switchCrystalTab('cod', this)">🌐 在线搜索 COD</button>
+          <button class="tab" onclick="switchCrystalTab('builtin', this)">🔩 内置标准金属</button>
+          <button class="tab" onclick="switchCrystalTab('local', this)">📁 本地 CIF / POSCAR</button>
+          <button class="tab" onclick="switchCrystalTab('pair', this)">🧪 快速合成配位对 (pair)</button>
+        </div>
+
+        <!-- Tab 1: COD Online Search -->
+        <div id="ctab-cod">
+          <div class="row-3">
+            <div>
+              <label>化学式 (支持普通写法，如 Cu3Au, Fe2O3, TiO2, CeO2, CuO)</label>
+              <input type="text" id="codFormulaInput" placeholder="例如 Cu3Au 或 Fe2O3 或 TiO2" onkeydown="if(event.key==='Enter') searchCodOnline()" />
+            </div>
+            <div>
+              <label>空间群筛选 (可选，如 Fm-3m, I4/m, Ia-3)</label>
+              <input type="text" id="codSgInput" placeholder="留空检索全部空间群" onkeydown="if(event.key==='Enter') searchCodOnline()" />
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:6px;">
+              <button class="btn btn-primary" style="padding:6px 14px;font-size:12.5px;" id="btnSearchCod" onclick="searchCodOnline()">🔍 搜索 COD 晶体</button>
+            </div>
+          </div>
+          <div id="codResultsWrap" style="display:none;margin-top:8px;">
+            <div id="codResultsMeta" style="font-size:12px;color:var(--muted);margin-bottom:5px;"></div>
+            <div class="table-scroll" style="max-height:200px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>COD ID</th>
+                    <th>化学式</th>
+                    <th>空间群</th>
+                    <th>晶胞 a/b/c (Å)</th>
+                    <th>矿物名 / 文献标题</th>
+                    <th style="width:92px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="codResultsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Built-in Metals -->
+        <div id="ctab-builtin" style="display:none;">
+          <div class="row">
+            <div>
+              <label>选择内置标准金属晶体 (24 种)</label>
+              <select id="structureSelect" onchange="syncActiveStructureSource()">
+                <option value="">-- 请选择标准金属 --</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <span style="font-size:12px;color:var(--muted);">适用于金属 Foil 标定或纯金属相壳层参考。</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Local CIF/POSCAR -->
+        <div id="ctab-local" style="display:none;">
+          <div class="row">
+            <div>
+              <label>工作区已发现的结构文件</label>
+              <select id="localStructSelect" onchange="onSelectLocalStruct()">
+                <option value="">-- 选择本地结构文件 --</option>
+              </select>
+            </div>
+            <div>
+              <label>或手动输入 CIF / POSCAR / XYZ 路径</label>
+              <input type="text" id="customStructurePath" placeholder="例如 structures/Cu3Au.cif 或 path/to/model.cif" oninput="syncActiveStructureSource()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Synthetic Pair -->
+        <div id="ctab-pair" style="display:none;">
+          <div class="row-3">
+            <div>
+              <label>配体 / 散射原子 (如 O, N, C, S, Co, Pt)</label>
+              <input type="text" id="pairLigandInput" value="O" oninput="syncActiveStructureSource()" />
+            </div>
+            <div>
+              <label>初始键长 R (Å)</label>
+              <input type="number" step="0.02" id="pairRInput" value="2.00" oninput="syncActiveStructureSource()" />
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <span style="font-size:12px;color:var(--muted);">快速构造单键模型，适合单原子 M-N/M-O 初步拟合。</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Surface & Single-Atom Doping Modifiers -->
+        <div class="mod-box">
+          <div class="inline-checks">
+            <label><input type="checkbox" id="chkSurface" onchange="toggleModifierInputs()" /> 切出表面晶面 (Slab)</label>
+            <label><input type="checkbox" id="chkDope" onchange="toggleModifierInputs()" /> 表面单原子替位掺杂 (Dope)</label>
+          </div>
+          <div id="modifierInputs" style="display:none;margin-top:8px;">
+            <div class="row-4">
+              <div>
+                <label>晶面密勒指数 (如 110)</label>
+                <input type="text" id="modSurfaceInput" value="110" oninput="syncActiveStructureSource()" />
+              </div>
+              <div>
+                <label>表面终止面序号 (term)</label>
+                <input type="number" id="modTermInput" value="0" min="0" oninput="syncActiveStructureSource()" />
+              </div>
+              <div>
+                <label>被替代宿主体原子 (如 Mn)</label>
+                <input type="text" id="modDopeFrom" placeholder="如 Mn" oninput="syncActiveStructureSource()" />
+              </div>
+              <div>
+                <label>替位掺杂原子 (默认吸收元素)</label>
+                <input type="text" id="modDopeTo" placeholder="如 Ir" oninput="syncActiveStructureSource()" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Structure Spec + Preview Action -->
+        <div style="display:grid;grid-template-columns:1fr 120px 210px;gap:10px;align-items:end;margin-top:10px;">
+          <div>
+            <label>当前待解析结构表达式 (可直接手动微调)</label>
+            <input type="text" id="activeStructureSource" class="code-line" placeholder="请先在上方搜索 COD / 选择金属 / 输入 pair:Pt-O@2.00" />
+          </div>
+          <div>
+            <label>FEFF 半径 R_max (Å)</label>
+            <input type="number" step="0.5" id="previewRmaxInput" value="5.0" min="2.5" max="7.0" />
+          </div>
+          <div>
+            <button class="btn btn-primary btn-full" id="btnPreviewPaths" onclick="previewFeffPaths()">⚡ 生成 FEFF 路径预览</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2B: FEFF Path Preview Table -->
+      <div class="card">
+        <div class="section-title">
+          <span>Step 2B. FEFF6 散射路径预览表（先看键长、散射原子与相对振幅，再勾选加入拟合）</span>
+          <div class="inline-checks" style="font-size:12px;">
+            <label><input type="checkbox" id="fltSsOnly" checked onchange="renderPreviewTable()" /> 仅看单散射 (SS)</label>
+            <label><input type="checkbox" id="fltInWinOnly" onchange="renderPreviewTable()" /> 仅看当前 R 窗口内</label>
+            <label>最小振幅%
+              <input type="number" id="fltMinAmp" value="0" min="0" max="100" step="5" style="width:62px;padding:2px 6px;" onchange="renderPreviewTable()" />
+            </label>
+          </div>
+        </div>
+
+        <div id="previewMetaInfo" class="info-box" style="margin-top:0;margin-bottom:10px;">
+          尚未生成路径。请在上方选择一个晶体（或搜索 COD）并点击 <b>「⚡ 生成 FEFF 路径预览」</b>。
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:46px;">#</th>
+                <th style="width:70px;">类型</th>
+                <th>散射路径 (Route)</th>
+                <th>散射原子</th>
+                <th>晶体学 N</th>
+                <th>真实键长 R_eff (Å)</th>
+                <th>约对应 R' 峰位</th>
+                <th>FEFF 相对振幅</th>
+                <th>窗口判断</th>
+                <th style="width:104px;">加入拟合</th>
+              </tr>
+            </thead>
+            <tbody id="feffPreviewBody">
+              <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">等待运行 FEFF6 路径预览...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Step 3: Selected Paths Queue & Pre-Fit Sanity Check -->
+      <div class="card">
+        <div class="section-title">
+          <span>Step 3. 已选拟合路径清单与约束核查（拟合前确认是否合理）</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="applyBulkSigma2('ss_all')">全部共享 σ² (ss_all)</button>
+            <button class="btn btn-sm" onclick="applyBulkSigma2('by_family')">按轻配体/金属分组 σ²</button>
+            <button class="btn btn-sm" onclick="applyBulkSigma2('free')">全部自由 σ²</button>
+            <button class="btn btn-sm btn-danger" onclick="clearSelectedPaths()">清空路径</button>
+          </div>
+        </div>
+
+        <div class="table-scroll" style="max-height:260px;">
+          <table>
+            <thead>
+              <tr>
+                <th>路径标签</th>
+                <th>来源晶体 &amp; #</th>
+                <th>散射原子 / R_eff</th>
+                <th style="width:92px;">CN 初值</th>
+                <th style="width:96px;">固定 CN (可空)</th>
+                <th style="width:155px;">σ² 约束策略</th>
+                <th style="width:92px;">固定 σ² (Å²)</th>
+                <th style="width:64px;">移除</th>
+              </tr>
+            </thead>
+            <tbody id="selectedPathsBody">
+              <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">
+                尚未勾选路径。请从上方 FEFF 路径预览表点击 <b>「+ 加入拟合」</b>；若留空则拟合时按元素默认金属第一壳层自动运行。
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pre-Fit Anti-Overfit & Rayleigh Sanity Bar -->
+        <div id="preflightBox" class="preflight-bar">
+          <div class="preflight-metrics" id="preflightMetrics">
+            <span style="color:var(--muted);">添加路径后，这里将实时预检 <b>Nyquist-Stern 自由度 (N_varys / N_idp)</b>、<b>自动防过拟合约束</b> 与 <b>Rayleigh 键长分辨率 (δR)</b>。</span>
+          </div>
+          <div id="preflightMessages"></div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+          <button class="btn btn-primary" id="runFitBtnMain" onclick="runAutoFit()">▶ 确认路径合理，开始自动拟合</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- WORKSPACE B: FIT RESULTS, INTERACTIVE PLOTS & DIAGNOSTICS          -->
+    <!-- ================================================================== -->
+    <div id="workspaceResults" style="display:none;">
+      <!-- Manual Save Bar (No auto-save of failed/exploratory fits!) -->
+      <div class="card" id="saveFitBar" style="border-color:rgba(56,189,248,0.45);background:linear-gradient(90deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="saveStateBadge" class="badge badge-amber">尚未保存（仅临时预览）</span>
+            <span id="saveHintText" style="font-size:12px;color:var(--muted);">满意后再点击右侧按钮保存到 <code>results/</code>（失败或试探拟合不会污染目录与标定库）。</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="saveNameInput" placeholder="保存任务名" style="width:185px;" />
+            <label style="display:inline-flex;align-items:center;gap:4px;margin:0;color:var(--text);cursor:pointer;">
+              <input type="checkbox" id="chkSavePdf" /> 含 PDF
+            </label>
+            <label id="chkSaveCalWrap" style="display:none;align-items:center;gap:4px;margin:0;color:var(--text);cursor:pointer;">
+              <input type="checkbox" id="chkSaveCal" checked /> 写入 S₀² 标定库
+            </label>
+            <button class="btn btn-green" id="btnSaveFit" onclick="saveCurrentFit()" disabled>💾 保存本次拟合结果</button>
+          </div>
+        </div>
+        <div class="downloads" id="downloadLinks" style="margin-top:8px;"></div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">拟合评级 (Grade)</div>
+          <div class="kpi-val" id="kpiGrade">—</div>
+          <div class="kpi-sub" id="kpiBackend">等待拟合</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">R-factor</div>
+          <div class="kpi-val" id="kpiRfactor">—</div>
+          <div class="kpi-sub">&lt; 0.02 为发表级</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">振幅衰减因子 S₀²</div>
+          <div class="kpi-val" id="kpiS02">—</div>
+          <div class="kpi-sub" id="kpiS02Mode">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">能移 ΔE₀ (eV)</div>
+          <div class="kpi-val" id="kpiE0">—</div>
+          <div class="kpi-sub">建议 |ΔE₀| &lt; 10 eV</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">自由度 N_vary / N_idp</div>
+          <div class="kpi-val" id="kpiDof">—</div>
+          <div class="kpi-sub" id="kpiWin">k / R 窗口</div>
+        </div>
+      </div>
+
+      <!-- Interactive Plots Card -->
+      <div class="card">
+        <div class="tabs" style="justify-content:space-between;align-items:center;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="tab active" onclick="switchPlotTab('rmag', this)">R 空间 |χ(R)|</button>
+            <button class="tab" onclick="switchPlotTab('rre', this)">R 空间 Re[χ(R)]</button>
+            <button class="tab" onclick="switchPlotTab('kspace', this)">k 空间 kʷχ(k)</button>
+            <button class="tab" onclick="switchPlotTab('xanes', this)">XANES μ(E)</button>
+            <button class="tab" onclick="switchPlotTab('pubfig', this)">四联发表图 (300 DPI)</button>
+          </div>
+          <button class="btn btn-sm" onclick="switchWorkspace('paths')">← 返回调整晶体/路径</button>
+        </div>
+        <div id="canvasWrap">
+          <canvas id="plotCanvas" class="plot" width="980" height="360"></canvas>
+        </div>
+        <div id="pubFigWrap" style="display:none; text-align:center;">
+          <img id="pubFigImg" class="pub-fig" alt="Publication 4-panel EXAFS Figure" />
+        </div>
+      </div>
+
+      <!-- Parameters -->
+      <div class="card">
+        <div class="section-title" style="margin-bottom:8px;">
+          <span>拟合结构参数表 (Publication Table)</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>散射路径 (Path)</th>
+              <th>配位数 CN</th>
+              <th>键长 R (Å)</th>
+              <th>ΔR (Å)</th>
+              <th>德拜-瓦勒因子 σ² (10⁻³ Å²)</th>
+              <th>ΔE₀ (eV)</th>
+            </tr>
+          </thead>
+          <tbody id="pathsTableBody">
+            <tr><td colspan="6" style="color:var(--muted);text-align:center;">暂无拟合结果，请先在“② 晶体与路径工作台”选择路径并运行拟合。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Explicit Constraints & Smart-Fit Summary Card -->
+      <div class="card" style="border-color:rgba(34,197,94,0.35);">
+        <div class="section-title">
+          <span>本次拟合采用的约束与智能策略说明 (Constraints &amp; Smart-Fit Summary)</span>
+        </div>
+        <div id="constraintsSummaryList" style="color:var(--muted);">等待拟合...</div>
+      </div>
+
+      <!-- Diagnostics + Calibrations -->
+      <div class="row" style="grid-template-columns: 1fr 1fr; gap: 14px;">
+        <div class="card" style="margin:0;">
+          <div class="section-title"><span>物理合理性自动诊断 (Diagnostics)</span></div>
+          <div id="diagnosticsList" style="color:var(--muted);">等待拟合...</div>
+        </div>
+        <div class="card" style="margin:0;">
+          <div class="section-title"><span>已保存的标样 S₀² 标定库</span></div>
+          <table>
+            <thead><tr><th>标定键</th><th>S₀²</th><th>R-factor</th><th>时间</th></tr></thead>
+            <tbody id="calTableBody"><tr><td colspan="4" style="color:var(--muted);">暂无标定记录</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <div class="section-title"><span>Demeter / IFEFFIT 拟合日志 (Artemis Log)</span></div>
+        <pre id="demeterLogBox" class="logbox">等待拟合...</pre>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ================================================================== -->
+<!-- MODAL: DEMETER / ATHENA ENVIRONMENT SETTINGS                       -->
+<!-- ================================================================== -->
+<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-header">
+      <h2 id="settingsModalTitle">⚙ 环境配置 — Demeter / Athena / FEFF6 引擎</h2>
+      <button class="btn btn-sm" onclick="closeSettingsModal()" title="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-box" style="margin-top:0;color:var(--text);border-color:rgba(56,189,248,0.35);">
+        本软件核心 EXAFS 拟合依赖本机 <b>Demeter (Athena / Artemis / FEFF6 / IFEFFIT)</b> 引擎，不同电脑安装路径可能不同，可在此修改并保存至本地 <code>settings.json</code>。
+      </div>
+
+      <div id="envStatusDetails" class="env-status-grid">
+        <div style="color:var(--muted);">正在读取本机 Demeter 环境检测状态...</div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="demeterBaseInput"><b>DemeterPerl 安装目录</b>（包含 <code>perl\bin\perl.exe</code> 与 <code>c\bin\feff6.exe</code>）</label>
+        <input type="text" id="demeterBaseInput" placeholder="例如 C:\Strawberry\DemeterPerl 或 D:\DemeterPerl" onkeydown="if(event.key==='Enter') testDemeterSettings(true)" />
+        <div id="demeterPathSourcesHint" style="font-size:11.5px;color:var(--muted);margin-top:5px;"></div>
+      </div>
+
+      <div id="settingsModalFeedback" style="display:none;margin-top:10px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" id="btnTestDemeter" onclick="testDemeterSettings(false)">🔍 检测路径</button>
+      <button class="btn btn-primary" style="padding:6px 14px;font-size:12.5px;" id="btnSaveDemeter" onclick="testDemeterSettings(true)">💾 检测并保存</button>
+      <button class="btn" onclick="closeSettingsModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const LIGHT_LIGANDS = new Set(['H','B','C','N','O','F','P','S','Cl','Se','Br']);
+
+let currentMode = 'foil';
+let currentCrystalTab = 'cod';
+let activeBaseStructure = '';
+let lastInspect = null;
+let lastPreview = null;
+let lastDataPreview = null;
+let lastResult = null;
+let currentFitId = null;
+let currentFitSaved = false;
+let activePlotTab = 'rmag';
+let previewKweight = 2;
+let previewLeftMode = 'kspace'; // 'kspace' | 'xanes'
+let previewRightMode = 'mag';   // 'mag' | 'both' | 're'
+let savedCalibrations = {};
+let builtinStructures = [];
+let selectedPaths = []; // [{uid, label, structure_source, structure_title, path_index, scatterer, approx_r, degen, cn_init, cn_fixed, sigma2_mode, sigma2_fixed}]
+let preflightTimer = null;
+let dataPreviewTimer = null;
+let dataPreviewSeq = 0;
+let lastEnvStatus = null;
+
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showStatus(msg, isError=false) {
+  const el = document.getElementById('statusBar');
+  el.textContent = msg;
+  el.className = 'status-bar' + (isError ? ' error' : '');
+  el.style.display = 'block';
+}
+function hideStatus() {
+  document.getElementById('statusBar').style.display = 'none';
+}
+
+function focusSidebar() {
+  document.getElementById('dataFilePath').focus();
+}
+
+function switchWorkspace(ws) {
+  const isPaths = ws === 'paths';
+  document.getElementById('workspacePaths').style.display = isPaths ? 'block' : 'none';
+  document.getElementById('workspaceResults').style.display = isPaths ? 'none' : 'block';
+  document.getElementById('wsTabPaths').classList.toggle('active', isPaths);
+  document.getElementById('wsTabResults').classList.toggle('active', !isPaths);
+  document.getElementById('stepPill2').classList.toggle('active', isPaths);
+  document.getElementById('stepPill3').classList.toggle('active', !isPaths);
+  if (isPaths) drawPreFitPreviews();
+  if (!isPaths && lastResult) drawActivePlot();
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('btnModeFoil').classList.toggle('active', mode === 'foil');
+  document.getElementById('btnModeSample').classList.toggle('active', mode === 'sample');
+  document.getElementById('foilOptions').style.display = mode === 'foil' ? 'block' : 'none';
+  document.getElementById('sampleOptions').style.display = mode === 'sample' ? 'block' : 'none';
+  // Update default cn_fixed behavior hint when switching mode
+  renderSelectedPaths();
+  schedulePreflight();
+}
+
+function switchCrystalTab(tab, btn) {
+  currentCrystalTab = tab;
+  document.querySelectorAll('#crystalSourceTabs .tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['cod', 'builtin', 'local', 'pair'].forEach(k => {
+    document.getElementById('ctab-' + k).style.display = (k === tab) ? 'block' : 'none';
+  });
+  syncActiveStructureSource();
+}
+
+function toggleModifierInputs() {
+  const show = document.getElementById('chkSurface').checked || document.getElementById('chkDope').checked;
+  document.getElementById('modifierInputs').style.display = show ? 'block' : 'none';
+  if (document.getElementById('chkDope').checked && !document.getElementById('modDopeTo').value.trim()) {
+    const el = document.getElementById('elementInput').value.trim();
+    if (el) document.getElementById('modDopeTo').value = el;
+  }
+  syncActiveStructureSource();
+}
+
+function syncActiveStructureSource() {
+  let base = activeBaseStructure;
+  if (currentCrystalTab === 'builtin') {
+    base = document.getElementById('structureSelect').value.trim();
+  } else if (currentCrystalTab === 'local') {
+    base = document.getElementById('customStructurePath').value.trim();
+  } else if (currentCrystalTab === 'pair') {
+    const el = document.getElementById('elementInput').value.trim() || 'Pt';
+    const lig = document.getElementById('pairLigandInput').value.trim() || 'O';
+    const r = parseFloat(document.getElementById('pairRInput').value || '2.00');
+    base = `pair:${el}-${lig}@${r.toFixed(2)}`;
+  }
+
+  let full = base;
+  if (base && !base.startsWith('pair:')) {
+    if (document.getElementById('chkSurface').checked) {
+      const hkl = document.getElementById('modSurfaceInput').value.trim() || '110';
+      const term = document.getElementById('modTermInput').value.trim();
+      full += `|surface=${hkl}`;
+      if (term && term !== '0') full += `|term=${term}`;
+    }
+    if (document.getElementById('chkDope').checked) {
+      const dFrom = document.getElementById('modDopeFrom').value.trim();
+      const dTo = document.getElementById('modDopeTo').value.trim() || document.getElementById('elementInput').value.trim();
+      if (dFrom && dTo) full += `|dope=${dFrom}->${dTo}`;
+    }
+  }
+  if (full) {
+    document.getElementById('activeStructureSource').value = full;
+  }
+}
+
+function onAbsorberChanged() {
+  if (currentCrystalTab === 'pair') syncActiveStructureSource();
+  const el = document.getElementById('elementInput').value.trim();
+  if (el && !document.getElementById('modDopeTo').value.trim()) {
+    document.getElementById('modDopeTo').value = el;
+  }
+  // Auto-suggest matching built-in foil in dropdown if empty
+  if (el && builtinStructures.length) {
+    const match = builtinStructures.find(s => s.element.toLowerCase() === el.toLowerCase());
+    if (match && !document.getElementById('structureSelect').value) {
+      document.getElementById('structureSelect').value = match.key;
+    }
+  }
+}
+
+function onSelectLocalStruct() {
+  const v = document.getElementById('localStructSelect').value;
+  if (v) {
+    document.getElementById('customStructurePath').value = v;
+    syncActiveStructureSource();
+  }
+}
+
+async function refreshMeta() {
+  const r = await fetch('/api/meta');
+  const d = await r.json();
+
+  const sel = document.getElementById('workspaceSelect');
+  const prevVal = sel.value;
+  sel.innerHTML = '<option value="">-- 选择工作区 XAS 文件 --</option>';
+  (d.files || []).filter(f => f.kind === 'xas').forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.path;
+    opt.textContent = f.label;
+    sel.appendChild(opt);
+  });
+  if (prevVal) sel.value = prevVal;
+
+  const lsel = document.getElementById('localStructSelect');
+  lsel.innerHTML = '<option value="">-- 选择工作区 CIF / POSCAR / XYZ --</option>';
+  (d.files || []).filter(f => f.kind === 'structure').forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.path;
+    opt.textContent = f.label;
+    lsel.appendChild(opt);
+  });
+
+  builtinStructures = d.structures || [];
+  const ssel = document.getElementById('structureSelect');
+  ssel.innerHTML = '<option value="">-- 请选择内置标准金属 --</option>';
+  builtinStructures.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.key;
+    opt.textContent = `${s.key} — ${s.description} (1st: N=${s.first_shell_cn}, R=${s.first_shell_r} Å)`;
+    ssel.appendChild(opt);
+  });
+
+  updateCalibrationsUI(d.calibrations || {});
+  if (d.env) updateDemeterEnvUI(d.env);
+
+  if (!document.getElementById('dataFilePath').value && d.files) {
+    const ni = d.files.find(f => f.label.toLowerCase().includes('ni-foil'));
+    if (ni) {
+      sel.value = ni.path;
+      document.getElementById('dataFilePath').value = ni.path;
+      inspectCurrentFile();
+    }
+  }
+}
+
+function updateCalibrationsUI(cals) {
+  savedCalibrations = cals || {};
+  const keys = Object.keys(savedCalibrations);
+  document.getElementById('calCountBadge').textContent = `已标定 S₀²: ${keys.length}`;
+
+  const csel = document.getElementById('calLoadSelect');
+  const prevCal = csel.value;
+  csel.innerHTML = '<option value="">自动匹配元素/边</option>';
+  const tbody = document.getElementById('calTableBody');
+  if (!keys.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">暂无标定记录</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  keys.forEach(k => {
+    const v = savedCalibrations[k];
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = `${k} (S₀²=${v.s02.toFixed(4)})`;
+    csel.appendChild(opt);
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><b>${escHtml(k)}</b></td><td>${v.s02.toFixed(4)} ± ${(v.s02_err||0).toFixed(4)}</td><td>${(v.r_factor||0).toFixed(5)}</td><td style="color:var(--muted);font-size:11px;">${escHtml(v.timestamp||'')}</td>`;
+    tbody.appendChild(tr);
+  });
+  if (prevCal && savedCalibrations[prevCal]) csel.value = prevCal;
+}
+
+function onSelectCalibration() {
+  const key = document.getElementById('calLoadSelect').value;
+  if (key && savedCalibrations[key]) {
+    document.getElementById('s02FixedInput').value = savedCalibrations[key].s02.toFixed(4);
+  }
+}
+
+function onSelectWorkspaceFile() {
+  const val = document.getElementById('workspaceSelect').value;
+  if (val) {
+    document.getElementById('dataFilePath').value = val;
+    inspectCurrentFile();
+  }
+}
+
+async function uploadDataFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const r = await fetch('/api/upload', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ filename: file.name, content: text, base64: false })
+  });
+  const d = await r.json();
+  if (d.ok) {
+    if (/\.(cif|xyz|vasp)$/i.test(file.name)) {
+      document.getElementById('customStructurePath').value = d.path;
+      switchCrystalTab('local', document.querySelectorAll('#crystalSourceTabs .tab')[2]);
+      syncActiveStructureSource();
+      showStatus(`结构文件已上传: ${d.filename}，可直接点击“生成 FEFF 路径预览”。`);
+    } else {
+      document.getElementById('dataFilePath').value = d.path;
+      await inspectCurrentFile();
+    }
+    refreshMeta();
+  }
+}
+
+async function inspectCurrentFile() {
+  const fpath = document.getElementById('dataFilePath').value.trim();
+  if (!fpath) return;
+  showStatus('正在识别 XAS 文件格式、吸收边与通道质量...');
+  try {
+    const r = await fetch('/api/inspect', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ file_path: fpath })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Inspect failed');
+    lastInspect = d;
+    hideStatus();
+    document.getElementById('stepPill1').classList.add('done');
+
+    const kindMap = {
+      'xmu': '原始能量扫描 μ(E) [Athena/IFEFFIT]',
+      'athena_prj': 'Athena 项目文件 (.prj)',
+      'chi_k': 'EXAFS χ(k) 数据',
+      'chi_r_mag': 'Athena 导出幅值 |χ(R)| [纯幅值模式]'
+    };
+    let html = `<div><b>类型:</b> ${kindMap[d.data_kind] || d.data_kind}</div>`;
+    html += `<div><b>元素/边:</b> ${d.element || '?'} ${d.edge || ''} &nbsp;|&nbsp; <b>E₀:</b> ${d.e0_est ? d.e0_est.toFixed(1)+' eV' : 'N/A'} &nbsp;|&nbsp; <b>k_max:</b> ${d.kmax_est ? d.kmax_est.toFixed(1)+' Å⁻¹' : 'N/A'}</div>`;
+    if (d.channel_comparison && d.channel_comparison.has_both) {
+      const cc = d.channel_comparison;
+      const rec = cc.recommended_mode;
+      html += `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.35);color:var(--text);">
+        <div><b>双通道检测 (透射 vs 荧光):</b></div>
+        <div style="font-size:11.5px;margin-top:2px;">透射 <code>${escHtml(cc.transmission.column)}</code>: step=${cc.transmission.step}, SNR=${cc.transmission.snr}</div>
+        <div style="font-size:11.5px;">荧光 <code>${escHtml(cc.fluorescence.column)}</code>: step=${cc.fluorescence.step}, SNR=${cc.fluorescence.snr}</div>
+        <div style="font-size:11.5px;color:#fbbf24;margin-top:3px;">${escHtml(cc.reason || '')}</div>
+        <div style="display:flex;gap:6px;margin-top:5px;">
+          <button class="btn btn-sm" style="${rec==='transmission'?'border-color:var(--green);color:#4ade80;':''}" onclick="selectSignalColumn('${escHtml(cc.transmission.column)}')">使用透射${rec==='transmission'?' (推荐)':''}</button>
+          <button class="btn btn-sm" style="${rec==='fluorescence'?'border-color:var(--green);color:#4ade80;':''}" onclick="selectSignalColumn('${escHtml(cc.fluorescence.column)}')">使用荧光${rec==='fluorescence'?' (推荐)':''}</button>
+        </div>
+      </div>`;
+    } else if (d.notes && d.notes.length) {
+      html += `<div style="margin-top:4px;color:#fbbf24;">${d.notes.map(escHtml).join('<br/>')}</div>`;
+    }
+    document.getElementById('inspectInfo').innerHTML = html;
+
+    if (d.element) {
+      document.getElementById('elementInput').value = d.element;
+      if (!document.getElementById('codFormulaInput').value.trim()) {
+        document.getElementById('codFormulaInput').value = d.element;
+      }
+      onAbsorberChanged();
+    }
+    if (d.edge) document.getElementById('edgeInput').value = d.edge;
+
+    const csel = document.getElementById('signalColumnSelect');
+    csel.innerHTML = `<option value="">Auto (${escHtml(d.recommended_signal_col || '推荐列')})</option>`;
+    const cols = d.data_kind === 'athena_prj' ? (d.prj_groups || []) : (d.columns || []).slice(1);
+    cols.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      csel.appendChild(opt);
+    });
+
+    // Auto-trigger Pre-Fit k-Space & R-Space Preview right after inspect succeeds
+    previewDataSpectra();
+  } catch (err) {
+    showStatus('识别失败: ' + err.message, true);
+  }
+}
+
+// =========================================================================
+// STEP 2A: COD Online Search
+// =========================================================================
+async function searchCodOnline() {
+  const formula = document.getElementById('codFormulaInput').value.trim();
+  const sg = document.getElementById('codSgInput').value.trim();
+  if (!formula) { showStatus('请先输入化学式（例如 Cu3Au, Fe2O3, TiO2, CeO2, CuO）', true); return; }
+
+  const btn = document.getElementById('btnSearchCod');
+  btn.disabled = true;
+  btn.textContent = '搜索中...';
+  showStatus(`正在从 COD 在线检索 "${formula}" ...`);
+  try {
+    const r = await fetch('/api/cod/search', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ formula, spacegroup: sg || null, limit: 15 })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'COD search failed');
+    hideStatus();
+
+    const wrap = document.getElementById('codResultsWrap');
+    wrap.style.display = 'block';
+    document.getElementById('codResultsMeta').innerHTML =
+      `检索式：<b>${escHtml(d.query)}</b> → COD Hill 化学式：<code>${escHtml(d.hill_formula)}</code>，共找到 <b>${d.count}</b> 条候选晶体（点击“选用”即可生成 FEFF 路径）：`;
+
+    const tbody = document.getElementById('codResultsBody');
+    if (!d.entries || !d.entries.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);">未找到匹配晶体，请检查化学式或清空空间群筛选。</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    d.entries.forEach(e => {
+      const tr = document.createElement('tr');
+      const abc = `${e.a || '-'} / ${e.b || '-'} / ${e.c || '-'}`;
+      const desc = (e.mineral ? `[${e.mineral}] ` : '') + (e.title || '');
+      tr.innerHTML = `
+        <td><code>${escHtml(e.cod_id)}</code></td>
+        <td><b>${escHtml(e.formula)}</b></td>
+        <td>${escHtml(e.sg)}</td>
+        <td style="font-size:11.5px;color:var(--muted);">${escHtml(abc)}</td>
+        <td style="font-size:11.5px;">${escHtml(desc.slice(0, 72))}${desc.length > 72 ? '…' : ''}</td>
+        <td><button class="btn btn-sm btn-green" onclick="pickCodCrystal('${escHtml(e.cod_id)}', '${escHtml(e.formula)}', '${escHtml(e.sg)}')">选用此晶体</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    showStatus('COD 检索失败: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 搜索 COD 晶体';
+  }
+}
+
+function pickCodCrystal(codId, formula, sg) {
+  activeBaseStructure = `cod:${codId}`;
+  syncActiveStructureSource();
+  showStatus(`已选用晶体 COD:${codId} (${formula}, ${sg})。正在自动生成 FEFF6 路径预览...`);
+  previewFeffPaths();
+}
+
+// =========================================================================
+// STEP 2B: Preview FEFF6 Paths
+// =========================================================================
+async function previewFeffPaths() {
+  const src = document.getElementById('activeStructureSource').value.trim();
+  const absorber = document.getElementById('elementInput').value.trim();
+  const edge = document.getElementById('edgeInput').value.trim() || 'K';
+  const rmax = parseFloat(document.getElementById('previewRmaxInput').value || '5.0');
+  const rminWin = document.getElementById('rminInput').value.trim();
+  const rmaxWin = document.getElementById('rmaxInput').value.trim();
+
+  if (!src) { showStatus('请先选择一个晶体结构（搜索 COD / 内置金属 / 本地 CIF / pair）！', true); return; }
+  if (!absorber) { showStatus('请先识别数据文件或在左侧填写“吸收元素”(例如 Pt、Ir、Ni、Er)！', true); return; }
+
+  const btn = document.getElementById('btnPreviewPaths');
+  btn.disabled = true;
+  btn.textContent = '⏳ 运行 FEFF6...';
+  showStatus(`正在解析晶体并运行 FEFF6 生成 ${absorber} ${edge}-edge 散射路径...`);
+  try {
+    const r = await fetch('/api/paths/preview', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        structure_source: src,
+        absorber,
+        edge,
+        rmax,
+        rmin_win: rminWin === '' ? null : parseFloat(rminWin),
+        rmax_win: rmaxWin === '' ? null : parseFloat(rmaxWin),
+      })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Path preview failed');
+    lastPreview = d;
+    hideStatus();
+    document.getElementById('stepPill2').classList.add('done');
+
+    const elSummary = Object.entries(d.cluster_elements || {}).map(([k, v]) => `${k}:${v}`).join(', ');
+    document.getElementById('previewMetaInfo').innerHTML =
+      `<b>晶体:</b> ${escHtml(d.structure_title)} &nbsp;|&nbsp; <b>吸收原子:</b> ${escHtml(d.absorber)} ${escHtml(d.edge)}-edge &nbsp;|&nbsp; ` +
+      `<b>团簇:</b> ${d.n_cluster_atoms} 原子 (${escHtml(elSummary)}) &nbsp;|&nbsp; <b>共生成路径:</b> ${d.total_paths} 条（R_app ≈ R_eff − 0.38 Å 可直接对照未做相位校正的 FT 峰位）`;
+
+    renderPreviewTable();
+  } catch (err) {
+    showStatus('FEFF 路径预览失败: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ 生成 FEFF 路径预览';
+  }
+}
+
+function onRWindowChanged() {
+  schedulePreflight();
+  drawPreFitPreviews();
+  updateAutoWindowFitHint();
+  if (!lastPreview || !lastPreview.paths) return;
+  const rminStr = document.getElementById('rminInput').value.trim();
+  const rmaxStr = document.getElementById('rmaxInput').value.trim();
+  const rmin = rminStr === '' ? null : parseFloat(rminStr);
+  const rmax = rmaxStr === '' ? null : parseFloat(rmaxStr);
+  lastPreview.paths.forEach(p => {
+    if (rmin !== null && rmax !== null) {
+      const rapp = p.apparent_r;
+      if (rapp >= rmin - 0.25 && rapp <= rmax + 0.25) {
+        p.in_r_window = true;
+        p.r_window_note = `约对应 R'≈${rapp.toFixed(2)} Å (窗口内)`;
+      } else {
+        p.in_r_window = false;
+        p.r_window_note = `约对应 R'≈${rapp.toFixed(2)} Å (窗口外)`;
+      }
+    } else {
+      p.in_r_window = null;
+      p.r_window_note = '';
+    }
+  });
+  renderPreviewTable();
+}
+
+function isPathAlreadySelected(src, pidx) {
+  return selectedPaths.some(sp => sp.structure_source === src && sp.path_index === pidx);
+}
+
+function renderPreviewTable() {
+  const tbody = document.getElementById('feffPreviewBody');
+  if (!lastPreview || !lastPreview.paths || !lastPreview.paths.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:16px;">暂无预览路径</td></tr>';
+    return;
+  }
+  const ssOnly = document.getElementById('fltSsOnly').checked;
+  const inWinOnly = document.getElementById('fltInWinOnly').checked;
+  const minAmp = parseFloat(document.getElementById('fltMinAmp').value || '0');
+
+  const rows = lastPreview.paths.filter(p => {
+    if (ssOnly && p.is_ms) return false;
+    if (inWinOnly && p.in_r_window === false) return false;
+    if (p.amp_ratio < minAmp) return false;
+    return true;
+  });
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:16px;">当前筛选条件下无路径，请取消勾选“仅看窗口内”或降低最小振幅%。</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = '';
+  rows.forEach(p => {
+    const added = isPathAlreadySelected(p.structure_source, p.path_index);
+    const tr = document.createElement('tr');
+    if (added) tr.className = 'row-selected';
+
+    const typeBadge = p.is_ms
+      ? `<span class="badge badge-amber">${escHtml(p.type_tag)}</span>`
+      : `<span class="badge badge-green">SS</span>`;
+    let winBadge = `<span class="badge badge-muted">未设窗口</span>`;
+    if (p.in_r_window === true) winBadge = `<span class="badge badge-green">窗口内</span>`;
+    else if (p.in_r_window === false) winBadge = `<span class="badge badge-muted">窗口外</span>`;
+
+    const ampW = Math.max(2, Math.min(100, p.amp_ratio));
+    const btnHtml = added
+      ? `<button class="btn btn-sm btn-danger" onclick="removePathByKey('${escHtml(p.structure_source)}', ${p.path_index})">✓ 已选 (移除)</button>`
+      : `<button class="btn btn-sm btn-green" onclick="addPreviewedPath(${p.path_index})">+ 加入拟合</button>`;
+
+    tr.innerHTML = `
+      <td><b>#${p.path_index}</b></td>
+      <td>${typeBadge}</td>
+      <td><b>${escHtml(p.route)}</b></td>
+      <td><code>${escHtml(p.scatterer || '-')}</code></td>
+      <td>${p.degen.toFixed(2)}</td>
+      <td><b>${p.reff.toFixed(4)}</b></td>
+      <td style="color:var(--muted);">~${p.apparent_r.toFixed(2)} Å</td>
+      <td>
+        <div class="amp-bar-wrap">
+          <div class="amp-bar-bg"><div class="amp-bar-fill" style="width:${ampW}%"></div></div>
+          <span style="font-size:11.5px;width:36px;text-align:right;">${p.amp_ratio.toFixed(0)}%</span>
+        </div>
+      </td>
+      <td>${winBadge}</td>
+      <td>${btnHtml}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// =========================================================================
+// STEP 3: Selected Paths Queue + Constraints + Live Pre-Fit Check
+// =========================================================================
+function addPreviewedPath(pathIndex) {
+  if (!lastPreview) return;
+  const p = lastPreview.paths.find(x => x.path_index === pathIndex);
+  if (!p) return;
+  if (isPathAlreadySelected(p.structure_source, p.path_index)) return;
+
+  // Deduplicate label if already used
+  let lbl = p.suggested_label;
+  let k = 2;
+  while (selectedPaths.some(sp => sp.label === lbl)) {
+    lbl = `${p.suggested_label}_${k++}`;
+  }
+
+  selectedPaths.push({
+    uid: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    label: lbl,
+    structure_source: p.structure_source,
+    structure_title: lastPreview.structure_title || p.structure_source,
+    path_index: p.path_index,
+    scatterer: p.scatterer || '',
+    approx_r: p.reff,
+    degen: p.degen,
+    cn_init: p.degen,
+    cn_fixed: currentMode === 'foil' ? p.degen : null,
+    sigma2_mode: 'free', // 'free' | 'ss_all' | 'ss_metal' | 'ss_ligand' | 'fixed'
+    sigma2_fixed: 0.008,
+  });
+
+  renderPreviewTable();
+  renderSelectedPaths();
+  schedulePreflight();
+  drawPreviewRCanvas();
+  scheduleDataPreview(260);
+}
+
+function removePathByKey(src, pidx) {
+  selectedPaths = selectedPaths.filter(sp => !(sp.structure_source === src && sp.path_index === pidx));
+  renderPreviewTable();
+  renderSelectedPaths();
+  schedulePreflight();
+  drawPreviewRCanvas();
+  scheduleDataPreview(260);
+}
+
+function removeSelectedPath(uid) {
+  selectedPaths = selectedPaths.filter(sp => sp.uid !== uid);
+  renderPreviewTable();
+  renderSelectedPaths();
+  schedulePreflight();
+  drawPreviewRCanvas();
+  scheduleDataPreview(260);
+}
+
+function clearSelectedPaths() {
+  selectedPaths = [];
+  renderPreviewTable();
+  renderSelectedPaths();
+  schedulePreflight();
+  drawPreviewRCanvas();
+  scheduleDataPreview(260);
+}
+
+function applyBulkSigma2(mode) {
+  selectedPaths.forEach(sp => {
+    if (mode === 'ss_all') {
+      sp.sigma2_mode = 'ss_all';
+    } else if (mode === 'by_family') {
+      sp.sigma2_mode = LIGHT_LIGANDS.has(sp.scatterer) ? 'ss_ligand' : 'ss_metal';
+    } else {
+      sp.sigma2_mode = 'free';
+    }
+  });
+  renderSelectedPaths();
+  schedulePreflight();
+}
+
+function updateSelectedField(uid, field, val) {
+  const sp = selectedPaths.find(x => x.uid === uid);
+  if (!sp) return;
+  if (field === 'cn_init') sp.cn_init = parseFloat(val || '1.0');
+  else if (field === 'cn_fixed') sp.cn_fixed = val === '' ? null : parseFloat(val);
+  else if (field === 'sigma2_mode') { sp.sigma2_mode = val; renderSelectedPaths(); }
+  else if (field === 'sigma2_fixed') sp.sigma2_fixed = parseFloat(val || '0.008');
+  else if (field === 'label') { sp.label = val; drawPreviewRCanvas(); }
+  schedulePreflight();
+}
+
+function renderSelectedPaths() {
+  const count = selectedPaths.length;
+  document.getElementById('selectedCountBadge').textContent = `已选 ${count} 条`;
+  document.getElementById('sidebarPathCount').textContent = count ? `${count} 条已确认路径` : '0 条（自动默认）';
+
+  const tbody = document.getElementById('selectedPathsBody');
+  if (!count) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">尚未勾选路径。请从上方 FEFF 路径预览表点击 <b>「+ 加入拟合」</b>；若留空则拟合时按元素默认金属第一壳层自动运行。</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = '';
+  selectedPaths.forEach(sp => {
+    const tr = document.createElement('tr');
+    const shortSrc = sp.structure_source.length > 26 ? sp.structure_source.slice(0, 24) + '…' : sp.structure_source;
+    const isFixedSs = sp.sigma2_mode === 'fixed';
+    tr.innerHTML = `
+      <td><input type="text" value="${escHtml(sp.label)}" onchange="updateSelectedField('${sp.uid}','label',this.value)" /></td>
+      <td title="${escHtml(sp.structure_title)}"><code style="font-size:11px;">${escHtml(shortSrc)}</code> <span class="badge">#${sp.path_index}</span></td>
+      <td><b>${escHtml(sp.scatterer || '-')}</b> @ ${Number(sp.approx_r).toFixed(3)} Å</td>
+      <td><input type="number" step="0.5" value="${sp.cn_init}" onchange="updateSelectedField('${sp.uid}','cn_init',this.value)" /></td>
+      <td><input type="number" step="0.5" value="${sp.cn_fixed !== null && sp.cn_fixed !== undefined ? sp.cn_fixed : ''}" placeholder="${currentMode==='foil'?sp.degen:'浮动'}" onchange="updateSelectedField('${sp.uid}','cn_fixed',this.value)" /></td>
+      <td>
+        <select onchange="updateSelectedField('${sp.uid}','sigma2_mode',this.value)">
+          <option value="free" ${sp.sigma2_mode==='free'?'selected':''}>自由拟合 σ²</option>
+          <option value="ss_all" ${sp.sigma2_mode==='ss_all'?'selected':''}>共享全局 (ss_all)</option>
+          <option value="ss_metal" ${sp.sigma2_mode==='ss_metal'?'selected':''}>共享金属组 (ss_metal)</option>
+          <option value="ss_ligand" ${sp.sigma2_mode==='ss_ligand'?'selected':''}>共享配体组 (ss_ligand)</option>
+          <option value="fixed" ${sp.sigma2_mode==='fixed'?'selected':''}>固定 σ² 数值</option>
+        </select>
+      </td>
+      <td><input type="number" step="0.001" value="${sp.sigma2_fixed}" ${isFixedSs ? '' : 'disabled style="opacity:0.35;"'} onchange="updateSelectedField('${sp.uid}','sigma2_fixed',this.value)" /></td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeSelectedPath('${sp.uid}')">删除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function buildPathsPayload() {
+  return selectedPaths.map(sp => ({
+    label: sp.label || 'Path',
+    structure_source: sp.structure_source,
+    path_index: sp.path_index,
+    scatterer: sp.scatterer || null,
+    approx_r: sp.approx_r,
+    cn_init: sp.cn_init,
+    cn_fixed: sp.cn_fixed,
+    sigma2_fixed: sp.sigma2_mode === 'fixed' ? sp.sigma2_fixed : null,
+    share_sigma2_group: (sp.sigma2_mode === 'ss_all' || sp.sigma2_mode === 'ss_metal' || sp.sigma2_mode === 'ss_ligand') ? sp.sigma2_mode : null,
+    share_e0: true,
+  }));
+}
+
+function schedulePreflight() {
+  if (preflightTimer) clearTimeout(preflightTimer);
+  preflightTimer = setTimeout(runPreflightCheck, 180);
+}
+
+async function runPreflightCheck() {
+  const mBox = document.getElementById('preflightMetrics');
+  const msgBox = document.getElementById('preflightMessages');
+  if (!selectedPaths.length) {
+    mBox.innerHTML = '<span style="color:var(--muted);">添加路径后，这里将实时预检 <b>Nyquist-Stern 自由度 (N_varys / N_idp)</b>、<b>自动防过拟合约束</b> 与 <b>Rayleigh 键长分辨率 (δR)</b>。</span>';
+    msgBox.innerHTML = '';
+    return;
+  }
+  try {
+    const payload = {
+      data_file: document.getElementById('dataFilePath').value.trim() || 'dummy',
+      mode: currentMode,
+      element: document.getElementById('elementInput').value.trim() || null,
+      edge: document.getElementById('edgeInput').value.trim() || null,
+      kmin: document.getElementById('kminInput').value,
+      kmax: document.getElementById('kmaxInput').value,
+      rmin: document.getElementById('rminInput').value,
+      rmax: document.getElementById('rmaxInput').value,
+      auto_constrain: document.getElementById('chkAutoConstrain').checked,
+      paths: buildPathsPayload(),
+    };
+    const r = await fetch('/api/fit/preflight', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (!d.ok) return;
+
+    const okDof = d.n_varys_planned <= d.dof_budget;
+    const dofBadge = okDof
+      ? `<span class="badge badge-green">合理 (${d.n_varys_planned} ≤ ${d.dof_budget})</span>`
+      : `<span class="badge badge-amber">偏高 (${d.n_varys_planned} &gt; ${d.dof_budget})</span>`;
+
+    mBox.innerHTML = `
+      <span><b>窗口估算:</b> k=[${d.kmin}, ${d.kmax}] Å⁻¹, R=[${d.rmin}, ${d.rmax}] Å</span>
+      <span><b>信息量 N_idp:</b> ${d.n_idp}</span>
+      <span><b>自由变量 N_varys:</b> ${d.n_varys_raw}${d.n_varys_planned !== d.n_varys_raw ? ` → 自动约束后 ${d.n_varys_planned}` : ''} ${dofBadge}</span>
+      <span><b>瑞利分辨率 δR:</b> ${d.rayleigh_dr.toFixed(2)} Å</span>
+    `;
+    let msgs = '';
+    (d.auto_constraint_notes || []).forEach(n => {
+      msgs += `<div class="diag-item"><span class="pill pill-WARN">约束</span><div>${escHtml(n)}</div></div>`;
+    });
+    (d.rayleigh_warnings || []).forEach(w => {
+      msgs += `<div class="diag-item"><span class="pill pill-WARN">分辨率</span><div>${escHtml(w)}</div></div>`;
+    });
+    if (!msgs && okDof) {
+      msgs = `<div class="diag-item"><span class="pill pill-PASS">预检通过</span><div>当前路径数量、自由度与壳层间距均处于物理合理范围，可以开始拟合。</div></div>`;
+    }
+    msgBox.innerHTML = msgs;
+  } catch (e) {
+    // non-fatal
+  }
+}
+
+// =========================================================================
+// RUN AUTO-FIT
+// =========================================================================
+async function runAutoFit() {
+  const fpath = document.getElementById('dataFilePath').value.trim();
+  if (!fpath) { showStatus('请先在左侧“① 数据文件”选择或输入 XAS 数据路径！', true); return; }
+
+  const btn1 = document.getElementById('runFitBtn');
+  const btn2 = document.getElementById('runFitBtnMain');
+  btn1.disabled = true; btn2.disabled = true;
+  btn1.textContent = '⏳ 正在执行 FEFF6 + 全局预搜索 + Demeter 拟合...';
+  btn2.textContent = '⏳ 正在拟合...';
+
+  const hasAutoWin = ['kminInput', 'kmaxInput', 'rminInput', 'rmaxInput'].some(
+    id => document.getElementById(id).value.trim() === ''
+  );
+  let autoHintStatus = '';
+  if (hasAutoWin && lastDataPreview && lastDataPreview.recommended) {
+    const rec = lastDataPreview.recommended;
+    const kr = (rec.kmin != null && rec.kmax != null) ? `k=[${Number(rec.kmin).toFixed(1)}, ${Number(rec.kmax).toFixed(1)}] Å⁻¹` : '';
+    const rr = (rec.rmin != null && rec.rmax != null) ? `R=[${Number(rec.rmin).toFixed(2)}, ${Number(rec.rmax).toFixed(2)}] Å` : '';
+    const briefReason = [rec.k_reason, rec.r_reason].filter(Boolean).join('；');
+    autoHintStatus = `（自动窗口预设：${[kr, rr].filter(Boolean).join(', ')}${briefReason ? ' — ' + briefReason : ''}）`;
+  }
+  showStatus('正在执行背景扣除、FEFF6 计算、全局预搜索与 Demeter/IFEFFIT 精确拟合，请稍候...' + autoHintStatus);
+
+  const kweights = [];
+  if (document.getElementById('kw1').checked) kweights.push(1);
+  if (document.getElementById('kw2').checked) kweights.push(2);
+  if (document.getElementById('kw3').checked) kweights.push(3);
+
+  const fallbackStruct = document.getElementById('activeStructureSource').value.trim() || document.getElementById('structureSelect').value.trim() || null;
+
+  const payload = {
+    data_file: fpath,
+    mode: currentMode,
+    name: document.getElementById('fitNameInput').value.trim() || null,
+    element: document.getElementById('elementInput').value.trim() || null,
+    edge: document.getElementById('edgeInput').value.trim() || null,
+    signal_column: document.getElementById('signalColumnSelect').value.trim() || null,
+    prj_group: (lastInspect && lastInspect.data_kind === 'athena_prj') ? (document.getElementById('signalColumnSelect').value.trim() || null) : null,
+    structure: selectedPaths.length ? null : fallbackStruct,
+    n_shells: 1,
+    paths: buildPathsPayload(),
+    kmin: document.getElementById('kminInput').value,
+    kmax: document.getElementById('kmaxInput').value,
+    rmin: document.getElementById('rminInput').value,
+    rmax: document.getElementById('rmaxInput').value,
+    rbkg: document.getElementById('rbkgInput').value || 1.0,
+    kweights: kweights.length ? kweights : [2],
+    rmag_kweight: parseInt(document.getElementById('rmagKwInput').value || '3', 10),
+    s02_fixed: currentMode === 'sample' ? document.getElementById('s02FixedInput').value : null,
+    calibration_name: currentMode === 'foil'
+      ? (document.getElementById('calSaveName').value.trim() || null)
+      : (document.getElementById('calLoadSelect').value.trim() || null),
+    auto_constrain: document.getElementById('chkAutoConstrain').checked,
+    smart_fit: document.getElementById('chkSmartFit').checked,
+    global_presearch: document.getElementById('chkPresearch').checked,
+    save_demeter_projects: document.getElementById('chkDemeterProj').checked,
+  };
+
+  try {
+    const r = await fetch('/api/fit', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Fit failed');
+
+    lastResult = d.result;
+    currentFitId = d.fit_id || null;
+    currentFitSaved = !!d.saved;
+    updateCalibrationsUI(d.calibrations || {});
+    document.getElementById('stepPill3').classList.add('done');
+    switchWorkspace('results');
+    renderResult(lastResult);
+    const saveNote = lastResult.overall_grade === 'POOR'
+      ? '拟合未通过物理诊断 [POOR]，默认未保存；建议返回调整路径或窗口。'
+      : '当前为临时预览模式，确认结果满意后请点击上方“💾 保存本次拟合结果”。';
+    showStatus(`拟合完成！[${lastResult.overall_grade}] R-factor = ${lastResult.r_factor.toFixed(5)}。${saveNote}`, lastResult.overall_grade === 'POOR');
+  } catch (err) {
+    showStatus('拟合出错: ' + err.message, true);
+  } finally {
+    btn1.disabled = false; btn2.disabled = false;
+    btn1.textContent = '▶ 开始自动拟合 (Run Auto-Fit)';
+    btn2.textContent = '▶ 确认路径合理，开始自动拟合';
+  }
+}
+
+async function saveCurrentFit() {
+  if (!currentFitId) { showStatus('没有可保存的拟合结果！', true); return; }
+  const btn = document.getElementById('btnSaveFit');
+  btn.disabled = true;
+  btn.textContent = '⏳ 正在导出 300 DPI 图、Excel 与工程文件...';
+  try {
+    const saveName = document.getElementById('saveNameInput').value.trim() || (lastResult ? lastResult.fit_name : currentFitId);
+    const savePdf = document.getElementById('chkSavePdf').checked;
+    const saveCal = document.getElementById('chkSaveCal').checked;
+    const r = await fetch('/api/fit/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        fit_id: currentFitId,
+        save_name: saveName,
+        save_pdf: savePdf,
+        save_calibration: saveCal,
+        calibration_name: document.getElementById('calSaveName').value.trim() || null,
+      })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Save failed');
+
+    currentFitSaved = true;
+    if (lastResult) lastResult.output_files = d.output_files || {};
+    updateCalibrationsUI(d.calibrations || {});
+    renderSaveBar(lastResult, d.save_dir, d.calibration_saved);
+    if (d.output_files && d.output_files.plot_png) {
+      document.getElementById('pubFigImg').src = `/api/file?path=${encodeURIComponent(d.output_files.plot_png)}&t=${Date.now()}`;
+    }
+    const calMsg = d.calibration_saved ? `（已写入标定库：${d.calibration_saved}）` : '';
+    showStatus(`已成功保存至 ${d.save_dir}${calMsg}！可直接点击下方按钮下载全部文件。`);
+  } catch (err) {
+    showStatus('保存失败: ' + err.message, true);
+    btn.disabled = false;
+    btn.textContent = '💾 保存本次拟合结果';
+  }
+}
+
+function renderSaveBar(res, saveDir=null, calSavedKey=null) {
+  const badge = document.getElementById('saveStateBadge');
+  const hint = document.getElementById('saveHintText');
+  const btn = document.getElementById('btnSaveFit');
+  const nameIn = document.getElementById('saveNameInput');
+  const calWrap = document.getElementById('chkSaveCalWrap');
+
+  if (!res) return;
+  if (!nameIn.value.trim() || !currentFitSaved) {
+    nameIn.value = res.fit_name || '';
+  }
+  const canCal = !res.s02_is_fixed;
+  calWrap.style.display = canCal ? 'inline-flex' : 'none';
+  if (canCal) {
+    document.getElementById('chkSaveCal').checked = (res.overall_grade !== 'POOR');
+  }
+
+  if (currentFitSaved) {
+    badge.className = 'badge badge-green';
+    badge.textContent = '✓ 已保存';
+    hint.innerHTML = `已保存至 <code>${escHtml(saveDir || 'results/' + res.fit_name)}</code>` +
+      (calSavedKey ? ` &nbsp;|&nbsp; 已更新标定库 <b>${escHtml(calSavedKey)}</b>` : '');
+    btn.disabled = false;
+    btn.textContent = '💾 另存/重新保存';
+  } else {
+    badge.className = res.overall_grade === 'POOR' ? 'badge badge-amber' : 'badge';
+    badge.textContent = res.overall_grade === 'POOR' ? '拟合不佳（未自动保存）' : '尚未保存（临时预览）';
+    hint.innerHTML = res.overall_grade === 'POOR'
+      ? '本次拟合未通过物理诊断，<b>未写入 results/ 或标定库</b>；建议调整路径后重试（如仍需留档可手动点保存）。'
+      : '请核查下方参数、曲线与约束说明，满意后点击右侧按钮保存高清图、Excel 与 Athena/Artemis 工程文件。';
+    btn.disabled = !currentFitId;
+    btn.textContent = '💾 保存本次拟合结果';
+  }
+
+  const dlBox = document.getElementById('downloadLinks');
+  dlBox.innerHTML = '';
+  const labels = {
+    report_xlsx: '📊 Excel 报告',
+    plot_png: '🖼 高清图 PNG',
+    plot_pdf: '📐 矢量图 PDF',
+    athena_prj: '📘 Athena (.prj)',
+    artemis_fpj: '📙 Artemis (.fpj)',
+    curves_r_csv: '📄 R-space CSV',
+    curves_k_csv: '📄 k-space CSV',
+    summary_json: '🧾 JSON'
+  };
+  Object.entries(res.output_files || {}).forEach(([k, fp]) => {
+    if (!labels[k]) return;
+    const a = document.createElement('a');
+    a.className = 'btn btn-sm';
+    a.href = `/api/file?path=${encodeURIComponent(fp)}&download=1`;
+    a.textContent = labels[k];
+    dlBox.appendChild(a);
+  });
+}
+
+function renderResult(res) {
+  const gEl = document.getElementById('kpiGrade');
+  gEl.textContent = res.overall_grade;
+  gEl.className = 'kpi-val grade-' + res.overall_grade;
+  document.getElementById('kpiBackend').textContent = res.backend;
+  document.getElementById('kpiRfactor').textContent = res.r_factor.toFixed(5);
+  document.getElementById('kpiS02').textContent = res.s02_is_fixed
+    ? res.s02.toFixed(4)
+    : `${res.s02.toFixed(3)} ± ${res.s02_err.toFixed(3)}`;
+  document.getElementById('kpiS02Mode').textContent = res.s02_is_fixed ? '固定 (来自标样)' : '自由拟合 (标样标定)';
+  document.getElementById('kpiE0').textContent = `${res.e0_shift >= 0 ? '+' : ''}${res.e0_shift.toFixed(2)} ± ${res.e0_shift_err.toFixed(2)}`;
+  document.getElementById('kpiDof').textContent = `${res.n_varys} / ${res.n_idp.toFixed(1)}`;
+  document.getElementById('kpiWin').textContent = `k:[${res.kmin.toFixed(1)},${res.kmax.toFixed(1)}] R:[${res.rmin.toFixed(2)},${res.rmax.toFixed(2)}]`;
+
+  const tbody = document.getElementById('pathsTableBody');
+  tbody.innerHTML = '';
+  (res.paths || []).forEach(p => {
+    const tr = document.createElement('tr');
+    const cnTxt = p.cn_is_fixed ? `${p.cn.toFixed(2)} (固定)` : `<b>${p.cn.toFixed(2)} ± ${p.cn_err.toFixed(2)}</b>`;
+    tr.innerHTML = `
+      <td><b>${escHtml(p.label)}</b></td>
+      <td>${cnTxt}</td>
+      <td><b>${p.r_fit.toFixed(4)} ± ${p.r_err.toFixed(4)}</b></td>
+      <td>${p.delr >= 0 ? '+' : ''}${p.delr.toFixed(4)}</td>
+      <td>${(p.sigma2 * 1e3).toFixed(2)} ± ${(p.sigma2_err * 1e3).toFixed(2)}</td>
+      <td>${p.e0_shift >= 0 ? '+' : ''}${p.e0_shift.toFixed(2)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const dbox = document.getElementById('diagnosticsList');
+  dbox.innerHTML = '';
+  (res.diagnostics || []).forEach(dg => {
+    const row = document.createElement('div');
+    row.className = 'diag-item';
+    row.innerHTML = `<span class="pill pill-${dg.level}">${dg.level}</span><div><b>${escHtml(dg.metric)}:</b> ${escHtml(dg.message)}</div>`;
+    dbox.appendChild(row);
+  });
+
+  // Constraints & Smart-Fit Summary Card
+  const csBox = document.getElementById('constraintsSummaryList');
+  const csList = res.constraints_summary || [];
+  if (!csList.length) {
+    csBox.innerHTML = '<div style="color:var(--muted);">无额外约束说明</div>';
+  } else {
+    csBox.innerHTML = '';
+    csList.forEach(line => {
+      const isSmart = line.includes('智能防发散') || line.includes('自动防过拟合');
+      const pill = isSmart ? '<span class="pill pill-WARN">智能策略</span>' : '<span class="pill pill-PASS">约束</span>';
+      const row = document.createElement('div');
+      row.className = 'diag-item';
+      row.innerHTML = `${pill}<div>${escHtml(line)}</div>`;
+      csBox.appendChild(row);
+    });
+  }
+
+  renderSaveBar(res);
+
+  const figPath = (res.output_files && res.output_files.plot_png) || res.preview_png;
+  if (figPath) {
+    document.getElementById('pubFigImg').src = `/api/file?path=${encodeURIComponent(figPath)}&t=${Date.now()}`;
+  }
+  document.getElementById('demeterLogBox').textContent = res.demeter_log || (res.notes || []).join('\n');
+  drawActivePlot();
+}
+
+function switchPlotTab(tab, btn) {
+  activePlotTab = tab;
+  document.querySelectorAll('#workspaceResults .tabs .tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('canvasWrap').style.display = tab === 'pubfig' ? 'none' : 'block';
+  document.getElementById('pubFigWrap').style.display = tab === 'pubfig' ? 'block' : 'none';
+  if (tab !== 'pubfig') drawActivePlot();
+}
+
+function drawActivePlot() {
+  const canvas = document.getElementById('plotCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!lastResult || !lastResult.curves) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('请点击“开始自动拟合”查看实时拟合曲线', W/2, H/2);
+    return;
+  }
+
+  const c = lastResult.curves;
+  const kw = c.plot_kweight || 2;
+  let series = [];
+  let xRange = [0, 6];
+  let shade = null;
+  let xLabel = 'R (Å)', yLabel = '|χ(R)|';
+
+  if (activePlotTab === 'rmag') {
+    xLabel = 'R (without phase correction, Å)';
+    yLabel = `|χ(R)| (Å⁻${kw+1})`;
+    xRange = [0, 6.0];
+    shade = [lastResult.rmin, lastResult.rmax];
+    if (c.r && c.chir_mag_data && c.chir_mag_data.length)
+      series.push({ name: 'Data |χ(R)|', x: c.r, y: c.chir_mag_data, color: '#38bdf8', lw: 2.2, dash: [] });
+    if (c.r && c.chir_mag_fit && c.chir_mag_fit.length)
+      series.push({ name: 'Best Fit', x: c.r, y: c.chir_mag_fit, color: '#f43f5e', lw: 2.2, dash: [] });
+    const pColors = ['#22c55e', '#a855f7', '#f59e0b', '#14b8a6'];
+    (lastResult.path_curves || []).forEach((pc, idx) => {
+      if (pc.r && pc.chir_mag && pc.chir_mag.length)
+        series.push({ name: pc.label, x: pc.r, y: pc.chir_mag, color: pColors[idx % pColors.length], lw: 1.5, dash: [5,4] });
+    });
+  } else if (activePlotTab === 'rre') {
+    xLabel = 'R (without phase correction, Å)';
+    yLabel = `Re[χ(R)]`;
+    xRange = [0, 6.0];
+    shade = [lastResult.rmin, lastResult.rmax];
+    if (c.r && c.chir_re_data && c.chir_re_data.length)
+      series.push({ name: 'Data Re[χ(R)]', x: c.r, y: c.chir_re_data, color: '#38bdf8', lw: 2.0, dash: [] });
+    if (c.r && c.chir_re_fit && c.chir_re_fit.length)
+      series.push({ name: 'Fit Re[χ(R)]', x: c.r, y: c.chir_re_fit, color: '#f43f5e', lw: 2.0, dash: [] });
+  } else if (activePlotTab === 'kspace') {
+    xLabel = 'k (Å⁻¹)';
+    yLabel = `k^${kw} χ(k)`;
+    xRange = [0, Math.max(14, lastResult.kmax + 1.5)];
+    shade = [lastResult.kmin, lastResult.kmax];
+    if (c.k && c.chi_data && c.chi_data.length)
+      series.push({ name: 'Data', x: c.k, y: c.k.map((kv, i) => Math.pow(kv, kw) * c.chi_data[i]), color: '#38bdf8', lw: 2.0, dash: [] });
+    if (c.k && c.chi_fit && c.chi_fit.length)
+      series.push({ name: 'Fit', x: c.k, y: c.k.map((kv, i) => Math.pow(kv, kw) * c.chi_fit[i]), color: '#f43f5e', lw: 2.0, dash: [6,3] });
+  } else if (activePlotTab === 'xanes') {
+    xLabel = 'Energy (eV)';
+    yLabel = 'Normalized μ(E)';
+    if (c.energy && c.norm && c.energy.length) {
+      const e0 = lastResult.e0_data || c.energy[Math.floor(c.energy.length/3)];
+      xRange = [e0 - 60, Math.min(c.energy[c.energy.length - 1], e0 + 250)];
+      series.push({ name: 'Normalized μ(E)', x: c.energy, y: c.norm, color: '#38bdf8', lw: 2.2, dash: [] });
+    }
+  }
+
+  if (!series.length) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('当前数据格式不包含此视图的实验曲线（如纯幅值 |χ(R)| 文件无 XANES / 复相位曲线）。', W/2, H/2);
+    return;
+  }
+
+  let ymin = Infinity, ymax = -Infinity;
+  series.forEach(s => {
+    for (let i = 0; i < s.x.length; i++) {
+      if (s.x[i] >= xRange[0] && s.x[i] <= xRange[1]) {
+        if (s.y[i] < ymin) ymin = s.y[i];
+        if (s.y[i] > ymax) ymax = s.y[i];
+      }
+    }
+  });
+  if (!isFinite(ymin) || ymin === ymax) { ymin = -1; ymax = 1; }
+  const ypad = (ymax - ymin) * 0.12;
+  ymin -= ypad; ymax += ypad;
+
+  const pad = { l: 64, r: 24, t: 28, b: 44 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const tx = x => pad.l + ((x - xRange[0]) / (xRange[1] - xRange[0])) * pw;
+  const ty = y => pad.t + (1 - (y - ymin) / (ymax - ymin)) * ph;
+
+  if (shade) {
+    const sx1 = Math.max(pad.l, tx(shade[0]));
+    const sx2 = Math.min(pad.l + pw, tx(shade[1]));
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+    ctx.fillRect(sx1, pad.t, Math.max(0, sx2 - sx1), ph);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(sx1, pad.t); ctx.lineTo(sx1, pad.t + ph);
+    ctx.moveTo(sx2, pad.t); ctx.lineTo(sx2, pad.t + ph);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px monospace';
+  for (let i = 0; i <= 6; i++) {
+    const xv = xRange[0] + (i / 6) * (xRange[1] - xRange[0]);
+    const xp = tx(xv);
+    ctx.beginPath(); ctx.moveTo(xp, pad.t); ctx.lineTo(xp, pad.t + ph); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillText(xv.toFixed(1), xp, pad.t + ph + 16);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const yv = ymin + (i / 5) * (ymax - ymin);
+    const yp = ty(yv);
+    ctx.beginPath(); ctx.moveTo(pad.l, yp); ctx.lineTo(pad.l + pw, yp); ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText(yv.toFixed(2), pad.l - 8, yp + 4);
+  }
+  ctx.strokeStyle = '#475569';
+  ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+  series.forEach(s => {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.lw;
+    ctx.setLineDash(s.dash);
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < s.x.length; i++) {
+      if (s.x[i] < xRange[0] || s.x[i] > xRange[1]) continue;
+      const xp = tx(s.x[i]), yp = ty(s.y[i]);
+      if (!started) { ctx.moveTo(xp, yp); started = true; }
+      else ctx.lineTo(xp, yp);
+    }
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(xLabel, pad.l + pw / 2, H - 8);
+  ctx.save();
+  ctx.translate(16, pad.t + ph / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+
+  let lx = pad.l + 12;
+  ctx.font = '11.5px sans-serif';
+  series.forEach(s => {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash(s.dash);
+    ctx.beginPath(); ctx.moveTo(lx, 15); ctx.lineTo(lx + 18, 15); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.textAlign = 'left';
+    ctx.fillText(s.name, lx + 23, 19);
+    lx += ctx.measureText(s.name).width + 40;
+  });
+}
+
+// =========================================================================
+// STEP 1B: PRE-FIT k-SPACE & R-SPACE PREVIEW + AUTO WINDOW REASON PANEL
+// =========================================================================
+function parseOptNum(id) {
+  const raw = document.getElementById(id).value.trim();
+  if (raw === '') return null;
+  const v = parseFloat(raw);
+  return Number.isFinite(v) ? v : null;
+}
+
+function selectSignalColumn(col) {
+  const sel = document.getElementById('signalColumnSelect');
+  sel.value = col || '';
+  previewDataSpectra();
+}
+
+function onSignalColumnChanged() {
+  previewDataSpectra();
+}
+
+function onRbkgChanged() {
+  previewDataSpectra();
+}
+
+function onWindowInputLive() {
+  drawPreFitPreviews();
+  updateAutoWindowFitHint();
+}
+
+function onKWindowChanged() {
+  schedulePreflight();
+  drawPreFitPreviews();
+  updateAutoWindowFitHint();
+  if (document.getElementById('dataFilePath').value.trim()) {
+    scheduleDataPreview(300);
+  }
+}
+
+function togglePreFitPreview() {
+  const body = document.getElementById('preFitPreviewBody');
+  const btn = document.getElementById('btnTogglePreview');
+  const hidden = body.style.display === 'none';
+  body.style.display = hidden ? 'block' : 'none';
+  btn.textContent = hidden ? '▾ 收起' : '▸ 展开';
+  if (hidden) drawPreFitPreviews();
+}
+
+function setPreviewLeftMode(mode, kw=null) {
+  const kwChanged = (kw !== null && kw !== previewKweight);
+  previewLeftMode = mode;
+  if (kw !== null) previewKweight = kw;
+
+  document.getElementById('btnPrevKw1').classList.toggle('active', mode === 'kspace' && previewKweight === 1);
+  document.getElementById('btnPrevKw2').classList.toggle('active', mode === 'kspace' && previewKweight === 2);
+  document.getElementById('btnPrevKw3').classList.toggle('active', mode === 'kspace' && previewKweight === 3);
+  document.getElementById('btnPrevXanes').classList.toggle('active', mode === 'xanes');
+
+  if (mode === 'kspace' && kwChanged && document.getElementById('dataFilePath').value.trim()) {
+    previewDataSpectra();
+  } else {
+    drawPreFitPreviews();
+  }
+}
+
+function setPreviewRightMode(mode) {
+  previewRightMode = mode;
+  document.getElementById('btnPrevRMag').classList.toggle('active', mode === 'mag');
+  document.getElementById('btnPrevRBoth').classList.toggle('active', mode === 'both');
+  document.getElementById('btnPrevRRe').classList.toggle('active', mode === 're');
+  drawPreviewRCanvas();
+}
+
+function scheduleDataPreview(delay=260) {
+  if (dataPreviewTimer) clearTimeout(dataPreviewTimer);
+  dataPreviewTimer = setTimeout(() => {
+    if (document.getElementById('dataFilePath').value.trim()) {
+      previewDataSpectra();
+    }
+  }, delay);
+}
+
+async function previewDataSpectra() {
+  const fpath = document.getElementById('dataFilePath').value.trim();
+  if (!fpath) {
+    lastDataPreview = null;
+    drawPreFitPreviews();
+    updateAutoWindowFitHint();
+    return;
+  }
+
+  const reqSeq = ++dataPreviewSeq;
+  const btn = document.getElementById('btnRefreshDataPreview');
+  const badge = document.getElementById('dataPreviewMetaBadge');
+  btn.disabled = true;
+  btn.textContent = '⏳ 提取中...';
+  badge.className = 'badge';
+  badge.textContent = '正在提取 k / R 谱图...';
+
+  const sigCol = document.getElementById('signalColumnSelect').value.trim() || null;
+  const isPrj = !!(lastInspect && lastInspect.data_kind === 'athena_prj');
+  const targetReffs = selectedPaths
+    .map(sp => Number(sp.approx_r))
+    .filter(v => Number.isFinite(v) && v > 0);
+
+  const payload = {
+    file_path: fpath,
+    column_mode: sigCol ? 'column' : 'auto',
+    signal_column: isPrj ? null : sigCol,
+    prj_group: isPrj ? sigCol : null,
+    e0: null,
+    rbkg: parseOptNum('rbkgInput') ?? 1.0,
+    kmin: parseOptNum('kminInput'),
+    kmax: parseOptNum('kmaxInput'),
+    dk: 1.0,
+    kweight: previewKweight,
+    target_reffs: targetReffs,
+  };
+
+  try {
+    const r = await fetch('/api/data/preview', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (reqSeq !== dataPreviewSeq) return; // stale response
+    if (!d.ok) throw new Error(d.error || '谱图预览失败');
+
+    lastDataPreview = d;
+
+    const metaParts = [];
+    if (d.element) metaParts.push(`${d.element}${d.edge ? ' ' + d.edge : ''}`);
+    if (Number.isFinite(Number(d.e0))) metaParts.push(`E₀=${Number(d.e0).toFixed(1)} eV`);
+    if (Number.isFinite(Number(d.kmax_data)) && Number(d.kmax_data) > 0) metaParts.push(`k_max=${Number(d.kmax_data).toFixed(1)} Å⁻¹`);
+    if (Number.isFinite(Number(d.edge_step)) && Number(d.edge_step) > 0) metaParts.push(`Δμ=${Number(d.edge_step).toFixed(2)}`);
+    if (d.signal_column) metaParts.push(`列:${d.signal_column}`);
+    badge.className = 'badge badge-green';
+    badge.textContent = metaParts.length ? metaParts.join(' · ') : '谱图已就绪';
+
+    renderAutoWindowReason(d);
+    drawPreFitPreviews();
+    updateAutoWindowFitHint();
+  } catch (err) {
+    if (reqSeq !== dataPreviewSeq) return;
+    lastDataPreview = null;
+    badge.className = 'badge badge-amber';
+    badge.textContent = '预览失败';
+    document.getElementById('btnApplyRecWin').disabled = true;
+    document.getElementById('recMetricsBadges').innerHTML = '';
+    const envHint = (lastEnvStatus && !lastEnvStatus.ok)
+      ? ` <button class="btn btn-sm btn-primary" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="openSettingsModal()">⚙ 配置 Demeter 路径</button>`
+      : '';
+    document.getElementById('autoWindowReasonContent').innerHTML =
+      `<div style="color:#fca5a5;">无法生成拟合前谱图预览：${escHtml(err.message)}${envHint}</div>`;
+    drawPreFitPreviews();
+    updateAutoWindowFitHint();
+  } finally {
+    if (reqSeq === dataPreviewSeq) {
+      btn.disabled = false;
+      btn.textContent = '🔄 刷新谱图预览';
+    }
+  }
+}
+
+function renderAutoWindowReason(d) {
+  const rec = (d && d.recommended) || {};
+  const metricsBox = document.getElementById('recMetricsBadges');
+  const contentBox = document.getElementById('autoWindowReasonContent');
+  const applyBtn = document.getElementById('btnApplyRecWin');
+
+  const hasK = rec.kmin != null && rec.kmax != null;
+  const hasR = rec.rmin != null && rec.rmax != null;
+  applyBtn.disabled = !(hasK || hasR);
+
+  let badgesHtml = '';
+  if (rec.n_idp != null) {
+    badgesHtml += `<span class="badge badge-green">N_idp ≈ ${Number(rec.n_idp).toFixed(1)}</span>`;
+  }
+  if (rec.rayleigh_dr != null) {
+    badgesHtml += `<span class="badge">瑞利分辨率 δR ≈ ${Number(rec.rayleigh_dr).toFixed(3)} Å</span>`;
+  }
+  if (d.ft_peaks && d.ft_peaks.length) {
+    const topPeaks = d.ft_peaks.slice(0, 3).map(pk => `${Number(pk.r).toFixed(2)} Å`).join(', ');
+    badgesHtml += `<span class="badge badge-muted">主峰 R′: ${escHtml(topPeaks)}</span>`;
+  }
+  metricsBox.innerHTML = badgesHtml;
+
+  const rows = [];
+  if (hasK || rec.k_reason) {
+    const kText = hasK ? `[${Number(rec.kmin).toFixed(1)}, ${Number(rec.kmax).toFixed(1)}] Å⁻¹` : '—';
+    rows.push(
+      `<div class="reason-row">
+        <span class="reason-tag">推荐 k 范围: ${kText}</span>
+        <span>${escHtml(rec.k_reason || '依据数据有效 k 范围与高 k 噪声截断自动确定。')}</span>
+      </div>`
+    );
+  }
+  if (hasR || rec.r_reason) {
+    const rText = hasR ? `[${Number(rec.rmin).toFixed(2)}, ${Number(rec.rmax).toFixed(2)}] Å` : '—';
+    rows.push(
+      `<div class="reason-row">
+        <span class="reason-tag">推荐 R 范围: ${rText}</span>
+        <span>${escHtml(rec.r_reason || '依据实验 |χ(R)| 主峰与所选散射路径位置自动确定。')}</span>
+      </div>`
+    );
+  }
+  if (selectedPaths.length) {
+    const pathHints = selectedPaths
+      .filter(sp => Number.isFinite(Number(sp.approx_r)))
+      .map(sp => `${sp.label} (R′≈${(Number(sp.approx_r) - 0.38).toFixed(2)} Å)`)
+      .join('、');
+    if (pathHints) {
+      rows.push(
+        `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+          已选路径在右图以竖直虚线标出近似表观峰位 (R_eff − 0.38 Å)：<span style="color:#cbd5e1;">${escHtml(pathHints)}</span>
+        </div>`
+      );
+    }
+  }
+  contentBox.innerHTML = rows.length
+    ? rows.join('')
+    : '<div style="color:var(--muted);">已加载谱图预览，当前数据未返回自动窗口推荐。</div>';
+}
+
+function applyRecommendedWindows() {
+  if (!lastDataPreview || !lastDataPreview.recommended) return;
+  const rec = lastDataPreview.recommended;
+  if (rec.kmin != null) document.getElementById('kminInput').value = Number(rec.kmin).toFixed(1);
+  if (rec.kmax != null) document.getElementById('kmaxInput').value = Number(rec.kmax).toFixed(1);
+  if (rec.rmin != null) document.getElementById('rminInput').value = Number(rec.rmin).toFixed(2);
+  if (rec.rmax != null) document.getElementById('rmaxInput').value = Number(rec.rmax).toFixed(2);
+  onRWindowChanged();
+  drawPreFitPreviews();
+  updateAutoWindowFitHint();
+  showStatus(
+    `已采纳推荐拟合窗口：k = [${Number(rec.kmin).toFixed(1)}, ${Number(rec.kmax).toFixed(1)}] Å⁻¹，` +
+    `R = [${Number(rec.rmin).toFixed(2)}, ${Number(rec.rmax).toFixed(2)}] Å（可在左侧随时微调）。`
+  );
+}
+
+function updateAutoWindowFitHint() {
+  const box = document.getElementById('autoWinFitHint');
+  if (!box) return;
+  if (!lastDataPreview || !lastDataPreview.recommended) {
+    box.style.display = 'none';
+    return;
+  }
+  const uKmin = parseOptNum('kminInput');
+  const uKmax = parseOptNum('kmaxInput');
+  const uRmin = parseOptNum('rminInput');
+  const uRmax = parseOptNum('rmaxInput');
+  const anyAuto = (uKmin === null || uKmax === null || uRmin === null || uRmax === null);
+  if (!anyAuto) {
+    box.style.display = 'none';
+    return;
+  }
+  const rec = lastDataPreview.recommended;
+  const kStr = `${(uKmin ?? rec.kmin ?? 3.0).toFixed(1)}–${(uKmax ?? rec.kmax ?? 12.0).toFixed(1)} Å⁻¹`;
+  const rStr = (uRmin ?? rec.rmin) != null && (uRmax ?? rec.rmax) != null
+    ? `${(uRmin ?? rec.rmin).toFixed(2)}–${(uRmax ?? rec.rmax).toFixed(2)} Å`
+    : 'Auto';
+  box.innerHTML =
+    `💡 <b>Auto 窗口提示：</b>未手动填写的窗口将自动采用推荐范围 <b>k=[${kStr}]</b>, <b>R=[${rStr}]</b>` +
+    (rec.n_idp != null ? ` (N_idp≈${Number(rec.n_idp).toFixed(1)})` : '') +
+    `，原因见右侧 Step 1B。`;
+  box.style.display = 'block';
+}
+
+function drawPreFitPreviews() {
+  drawPreviewKCanvas();
+  drawPreviewRCanvas();
+}
+
+function _drawMiniPlotFrame(ctx, W, H, xRange, ymin, ymax, xLabel, yLabel, pad) {
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+  const tx = x => pad.l + ((x - xRange[0]) / (xRange[1] - xRange[0])) * pw;
+  const ty = y => pad.t + (1 - (y - ymin) / (ymax - ymin)) * ph;
+
+  // Grid lines & ticks
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10.5px monospace';
+
+  for (let i = 0; i <= 5; i++) {
+    const xv = xRange[0] + (i / 5) * (xRange[1] - xRange[0]);
+    const xp = tx(xv);
+    ctx.beginPath(); ctx.moveTo(xp, pad.t); ctx.lineTo(xp, pad.t + ph); ctx.stroke();
+    ctx.textAlign = 'center';
+    const xFmt = (xRange[1] - xRange[0]) > 40 ? xv.toFixed(0) : xv.toFixed(1);
+    ctx.fillText(xFmt, xp, pad.t + ph + 14);
+  }
+  for (let i = 0; i <= 4; i++) {
+    const yv = ymin + (i / 4) * (ymax - ymin);
+    const yp = ty(yv);
+    ctx.beginPath(); ctx.moveTo(pad.l, yp); ctx.lineTo(pad.l + pw, yp); ctx.stroke();
+    ctx.textAlign = 'right';
+    const yFmt = Math.abs(ymax - ymin) >= 20 ? yv.toFixed(0) : (Math.abs(ymax - ymin) >= 2 ? yv.toFixed(1) : yv.toFixed(2));
+    ctx.fillText(yFmt, pad.l - 6, yp + 3.5);
+  }
+
+  // Zero reference line if visible
+  if (ymin < 0 && ymax > 0) {
+    const y0 = ty(0);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + pw, y0); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(xLabel, pad.l + pw / 2, H - 6);
+
+  ctx.save();
+  ctx.translate(13, pad.t + ph / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+
+  return { tx, ty, pw, ph };
+}
+
+function drawPreviewKCanvas() {
+  const canvas = document.getElementById('previewKCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, W, H);
+
+  const kwSup = { 1: '¹', 2: '²', 3: '³' }[previewKweight] || String(previewKweight);
+  const titleEl = document.getElementById('previewLeftTitle');
+  if (titleEl) {
+    titleEl.textContent = previewLeftMode === 'xanes'
+      ? 'XANES 归一化吸收谱 μ(E)'
+      : `k 空间 k${kwSup}χ(k)`;
+  }
+
+  if (!lastDataPreview || !lastDataPreview.curves) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '12.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('选择并识别数据文件后，自动显示 k 空间 / XANES 预览图', W / 2, H / 2);
+    return;
+  }
+
+  const d = lastDataPreview;
+  const c = d.curves || {};
+  const pad = { l: 54, r: 16, t: 24, b: 36 };
+
+  if (previewLeftMode === 'xanes') {
+    if (!c.energy || !c.norm || !c.energy.length) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('当前数据格式（如 χ(k) 或 |χ(R)|）不包含 XANES μ(E) 曲线', W / 2, H / 2);
+      return;
+    }
+    const e0 = Number.isFinite(Number(d.e0)) ? Number(d.e0) : c.energy[Math.floor(c.energy.length / 3)];
+    const xRange = [Math.max(c.energy[0], e0 - 50), Math.min(c.energy[c.energy.length - 1], e0 + 200)];
+    let ymin = Infinity, ymax = -Infinity;
+    for (let i = 0; i < c.energy.length; i++) {
+      if (c.energy[i] >= xRange[0] && c.energy[i] <= xRange[1]) {
+        if (c.norm[i] < ymin) ymin = c.norm[i];
+        if (c.norm[i] > ymax) ymax = c.norm[i];
+      }
+    }
+    if (!isFinite(ymin) || ymin === ymax) { ymin = 0; ymax = 1.5; }
+    const yp = (ymax - ymin) * 0.12;
+    ymin -= yp; ymax += yp;
+
+    const { tx, ty, ph } = _drawMiniPlotFrame(ctx, W, H, xRange, ymin, ymax, 'Energy (eV)', 'Normalized μ(E)', pad);
+
+    // E0 vertical marker
+    if (e0 >= xRange[0] && e0 <= xRange[1]) {
+      const xe = tx(e0);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(xe, pad.t); ctx.lineTo(xe, pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '10.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`E₀ = ${e0.toFixed(1)} eV`, Math.min(W - 105, xe + 5), pad.t + 14);
+    }
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < c.energy.length; i++) {
+      if (c.energy[i] < xRange[0] || c.energy[i] > xRange[1]) continue;
+      const xp = tx(c.energy[i]), yp2 = ty(c.norm[i]);
+      if (!started) { ctx.moveTo(xp, yp2); started = true; } else ctx.lineTo(xp, yp2);
+    }
+    ctx.stroke();
+    return;
+  }
+
+  // k-space mode
+  if (!c.k || !c.chi || !c.k.length) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('当前数据格式（如纯幅值 |χ(R)|）不包含 k 空间 χ(k) 曲线', W / 2, H / 2);
+    return;
+  }
+
+  const kw = previewKweight;
+  const kArr = c.k;
+  const yArr = kArr.map((kv, i) => Math.pow(kv, kw) * c.chi[i]);
+
+  const uKmin = parseOptNum('kminInput');
+  const uKmax = parseOptNum('kmaxInput');
+  const rec = d.recommended || {};
+  const eff = d.effective_window || {};
+  const winKmin = uKmin ?? rec.kmin ?? eff.kmin ?? 3.0;
+  const winKmax = uKmax ?? rec.kmax ?? eff.kmax ?? 12.0;
+  const isUserWin = (uKmin !== null || uKmax !== null);
+
+  const kDataMax = kArr[kArr.length - 1] || 14;
+  const xRange = [0, Math.min(18, Math.max(13, Math.ceil(Math.max(kDataMax, winKmax + 1))))];
+
+  let ymin = Infinity, ymax = -Infinity;
+  for (let i = 0; i < kArr.length; i++) {
+    if (kArr[i] >= Math.max(1.5, xRange[0]) && kArr[i] <= xRange[1]) {
+      if (yArr[i] < ymin) ymin = yArr[i];
+      if (yArr[i] > ymax) ymax = yArr[i];
+    }
+  }
+  if (!isFinite(ymin) || ymin === ymax) { ymin = -1; ymax = 1; }
+  const ypad = (ymax - ymin) * 0.14;
+  ymin -= ypad; ymax += ypad;
+
+  const { tx, ty, pw, ph } = _drawMiniPlotFrame(ctx, W, H, xRange, ymin, ymax, 'k (Å⁻¹)', `k^${kw} χ(k)`, pad);
+
+  // Shaded k-window
+  if (winKmin != null && winKmax != null && winKmax > winKmin) {
+    const sx1 = Math.max(pad.l, tx(winKmin));
+    const sx2 = Math.min(pad.l + pw, tx(winKmax));
+    ctx.fillStyle = isUserWin ? 'rgba(34, 197, 94, 0.11)' : 'rgba(56, 189, 248, 0.11)';
+    ctx.fillRect(sx1, pad.t, Math.max(0, sx2 - sx1), ph);
+    ctx.strokeStyle = isUserWin ? 'rgba(74, 222, 128, 0.55)' : 'rgba(56, 189, 248, 0.50)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(sx1, pad.t); ctx.lineTo(sx1, pad.t + ph);
+    ctx.moveTo(sx2, pad.t); ctx.lineTo(sx2, pad.t + ph);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Top window tag
+    ctx.fillStyle = isUserWin ? '#86efac' : '#7dd3fc';
+    ctx.font = '10.5px sans-serif';
+    ctx.textAlign = 'left';
+    const wLbl = `${isUserWin ? '用户窗口' : '推荐窗口'} k=[${Number(winKmin).toFixed(1)}, ${Number(winKmax).toFixed(1)}]`;
+    ctx.fillText(wLbl, pad.l + 8, 15);
+  }
+
+  // Curve
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  let started = false;
+  for (let i = 0; i < kArr.length; i++) {
+    if (kArr[i] < xRange[0] || kArr[i] > xRange[1]) continue;
+    const xp = tx(kArr[i]), yp2 = ty(yArr[i]);
+    if (!started) { ctx.moveTo(xp, yp2); started = true; } else ctx.lineTo(xp, yp2);
+  }
+  ctx.stroke();
+}
+
+function drawPreviewRCanvas() {
+  const canvas = document.getElementById('previewRCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, W, H);
+
+  const kwUsed = (lastDataPreview && lastDataPreview.kweight) ? lastDataPreview.kweight : previewKweight;
+  const kwSup = { 1: '¹', 2: '²', 3: '³' }[kwUsed] || String(kwUsed);
+  const titleEl = document.getElementById('previewRightTitle');
+  if (titleEl) {
+    const modeLabel = previewRightMode === 're' ? 'Re[χ(R)]' : (previewRightMode === 'both' ? '|χ(R)| + Re[χ(R)]' : '|χ(R)|');
+    titleEl.textContent = `R 空间 ${modeLabel} (k${kwSup} FT · 含已选路径参考线)`;
+  }
+
+  if (!lastDataPreview || !lastDataPreview.curves) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '12.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('选择并识别数据文件后，自动显示 R 空间 |χ(R)| 与路径峰位对照', W / 2, H / 2);
+    return;
+  }
+
+  const d = lastDataPreview;
+  const c = d.curves || {};
+  const rArr = c.r || [];
+  const magArr = c.chir_mag || [];
+  const reArr = c.chir_re || [];
+  const hasMag = rArr.length > 0 && magArr.length === rArr.length;
+  const hasRe = rArr.length > 0 && reArr.length === rArr.length;
+
+  const series = [];
+  if ((previewRightMode === 'mag' || previewRightMode === 'both') && hasMag) {
+    series.push({ name: '|χ(R)|', y: magArr, color: '#38bdf8', lw: 2.1, dash: [] });
+  }
+  if ((previewRightMode === 're' || previewRightMode === 'both') && hasRe) {
+    series.push({ name: 'Re[χ(R)]', y: reArr, color: '#a78bfa', lw: 1.5, dash: previewRightMode === 'both' ? [3, 2] : [] });
+  }
+
+  if (!series.length) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(previewRightMode === 're' ? '当前数据不含 Re[χ(R)] 复相位曲线（如纯幅值 |χ(R)| 文件）' : '暂无 R 空间曲线数据', W / 2, H / 2);
+    return;
+  }
+
+  const xRange = [0, 6.0];
+  let ymin = Infinity, ymax = -Infinity;
+  series.forEach(s => {
+    for (let i = 0; i < rArr.length; i++) {
+      if (rArr[i] >= xRange[0] && rArr[i] <= xRange[1]) {
+        if (s.y[i] < ymin) ymin = s.y[i];
+        if (s.y[i] > ymax) ymax = s.y[i];
+      }
+    }
+  });
+  if (!isFinite(ymin) || ymin === ymax) { ymin = 0; ymax = 1; }
+  if (previewRightMode === 'mag') ymin = Math.min(0, ymin);
+  const ypad = (ymax - ymin) * 0.16;
+  ymin = previewRightMode === 'mag' ? 0 : (ymin - ypad * 0.7);
+  ymax += ypad;
+
+  const pad = { l: 54, r: 16, t: 26, b: 36 };
+  const yLbl = previewRightMode === 're' ? 'Re[χ(R)]' : `|χ(R)| (Å⁻${kwUsed + 1})`;
+  const { tx, ty, pw, ph } = _drawMiniPlotFrame(ctx, W, H, xRange, ymin, ymax, 'R (without phase correction, Å)', yLbl, pad);
+
+  // Shaded R-window (user input overrides recommended)
+  const uRmin = parseOptNum('rminInput');
+  const uRmax = parseOptNum('rmaxInput');
+  const rec = d.recommended || {};
+  const winRmin = uRmin ?? rec.rmin ?? null;
+  const winRmax = uRmax ?? rec.rmax ?? null;
+  const isUserR = (uRmin !== null || uRmax !== null);
+
+  if (winRmin != null && winRmax != null && winRmax > winRmin) {
+    const sx1 = Math.max(pad.l, tx(winRmin));
+    const sx2 = Math.min(pad.l + pw, tx(winRmax));
+    ctx.fillStyle = isUserR ? 'rgba(34, 197, 94, 0.11)' : 'rgba(56, 189, 248, 0.11)';
+    ctx.fillRect(sx1, pad.t, Math.max(0, sx2 - sx1), ph);
+    ctx.strokeStyle = isUserR ? 'rgba(74, 222, 128, 0.55)' : 'rgba(56, 189, 248, 0.50)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(sx1, pad.t); ctx.lineTo(sx1, pad.t + ph);
+    ctx.moveTo(sx2, pad.t); ctx.lineTo(sx2, pad.t + ph);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = isUserR ? '#86efac' : '#7dd3fc';
+    ctx.font = '10.5px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(
+      `${isUserR ? '用户窗口' : '推荐窗口'} R=[${Number(winRmin).toFixed(2)}, ${Number(winRmax).toFixed(2)}] Å`,
+      pad.l + 8,
+      16
+    );
+  }
+
+  // Curves
+  series.forEach(s => {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.lw;
+    ctx.setLineDash(s.dash);
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < rArr.length; i++) {
+      if (rArr[i] < xRange[0] || rArr[i] > xRange[1]) continue;
+      const xp = tx(rArr[i]), yp2 = ty(s.y[i]);
+      if (!started) { ctx.moveTo(xp, yp2); started = true; } else ctx.lineTo(xp, yp2);
+    }
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Subtle peak markers from ft_peaks when showing |chi(R)|
+  if ((previewRightMode === 'mag' || previewRightMode === 'both') && d.ft_peaks && d.ft_peaks.length) {
+    d.ft_peaks.slice(0, 3).forEach(pk => {
+      const pr = Number(pk.r), pm = Number(pk.mag);
+      if (!isFinite(pr) || !isFinite(pm) || pr < xRange[0] || pr > xRange[1]) return;
+      const xp = tx(pr), yp2 = ty(pm);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.beginPath();
+      ctx.arc(xp, yp2, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // Vertical dashed reference markers for every selected path (approx_r - 0.38 Å)
+  const pathColors = ['#22c55e', '#f59e0b', '#f472b6', '#c084fc', '#2dd4bf', '#fb7185'];
+  const validPaths = selectedPaths
+    .map((sp, idx) => ({
+      label: sp.label || `Path ${idx + 1}`,
+      rApp: Number(sp.approx_r) - 0.38,
+      color: pathColors[idx % pathColors.length],
+    }))
+    .filter(p => Number.isFinite(p.rApp) && p.rApp >= xRange[0] && p.rApp <= xRange[1])
+    .sort((a, b) => a.rApp - b.rApp);
+
+  const labelEndByRow = [-Infinity, -Infinity, -Infinity];
+  ctx.font = '10.5px sans-serif';
+  validPaths.forEach(p => {
+    const xp = tx(p.rApp);
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xp, pad.t);
+    ctx.lineTo(xp, pad.t + ph);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const text = `${p.label} (${p.rApp.toFixed(2)})`;
+    const tw = ctx.measureText(text).width + 10;
+    let lx = Math.max(pad.l + 3, Math.min(pad.l + pw - tw - 3, xp - tw / 2));
+    let chosenRow = 0;
+    for (let r = 0; r < labelEndByRow.length; r++) {
+      if (lx >= labelEndByRow[r] + 4) { chosenRow = r; break; }
+      if (r === labelEndByRow.length - 1) chosenRow = r;
+    }
+    labelEndByRow[chosenRow] = lx + tw;
+    const ly = pad.t + 6 + chosenRow * 18;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 1;
+    ctx.fillRect(lx, ly, tw, 15);
+    ctx.strokeRect(lx, ly, tw, 15);
+
+    ctx.fillStyle = p.color;
+    ctx.textAlign = 'left';
+    ctx.fillText(text, lx + 5, ly + 11);
+  });
+
+  // Compact right-aligned series legend
+  let legX = pad.l + pw - 4;
+  ctx.font = '10.5px sans-serif';
+  for (let i = series.length - 1; i >= 0; i--) {
+    const s = series[i];
+    const tw = ctx.measureText(s.name).width;
+    legX -= tw;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.textAlign = 'left';
+    ctx.fillText(s.name, legX, 16);
+    legX -= 18;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash(s.dash);
+    ctx.beginPath(); ctx.moveTo(legX, 12.5); ctx.lineTo(legX + 14, 12.5); ctx.stroke();
+    ctx.setLineDash([]);
+    legX -= 12;
+  }
+}
+
+// =========================================================================
+// DEMETER / ATHENA ENVIRONMENT SETTINGS MODAL
+// =========================================================================
+function updateDemeterEnvUI(env) {
+  if (!env) return;
+  lastEnvStatus = env;
+  const btn = document.getElementById('demeterEnvBtn');
+  const dot = document.getElementById('demeterEnvDot');
+  const txt = document.getElementById('demeterEnvText');
+  const banner = document.getElementById('demeterAlertBanner');
+  const alertMsg = document.getElementById('demeterAlertMsg');
+
+  const ok = !!env.ok;
+  btn.classList.toggle('env-ok', ok);
+  btn.classList.toggle('env-missing', !ok);
+  dot.className = 'status-dot ' + (ok ? 'ok' : 'missing');
+  txt.textContent = ok ? 'Demeter 就绪' : '未配置 Demeter';
+
+  if (ok) {
+    banner.style.display = 'none';
+  } else {
+    alertMsg.textContent = env.message
+      ? `Demeter 引擎未就绪：${env.message}（点击右侧按钮配置本机 DemeterPerl 安装目录）`
+      : '未检测到本机 Demeter (Athena/Artemis/FEFF6/IFEFFIT) 引擎，请点击右侧按钮配置 DemeterPerl 安装目录。';
+    banner.style.display = 'flex';
+  }
+}
+
+async function openSettingsModal() {
+  const modal = document.getElementById('settingsModal');
+  modal.classList.add('open');
+  const fb = document.getElementById('settingsModalFeedback');
+  fb.style.display = 'none';
+  fb.innerHTML = '';
+
+  try {
+    const r = await fetch('/api/settings');
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '读取环境配置失败');
+    if (d.env) {
+      updateDemeterEnvUI(d.env);
+      renderEnvStatusDetails(d.env, d.settings || {});
+      const input = document.getElementById('demeterBaseInput');
+      input.value = d.env.saved_demeter_base || d.env.demeter_base || (d.settings && d.settings.demeter_base) || '';
+    }
+  } catch (err) {
+    document.getElementById('envStatusDetails').innerHTML =
+      `<div style="color:#fca5a5;">读取配置接口失败：${escHtml(err.message)}</div>`;
+  }
+}
+
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+function renderEnvStatusDetails(env, settings={}) {
+  const box = document.getElementById('envStatusDetails');
+  const okBadge = env.ok
+    ? `<span class="badge badge-green">✓ 就绪</span>`
+    : `<span class="badge badge-red">✗ 未就绪</span>`;
+  const srcText = env.source ? ` <span class="badge badge-muted">来源: ${escHtml(env.source)}</span>` : '';
+
+  const fmtPath = v => v ? escHtml(v) : '<span style="color:#f87171;">未找到</span>';
+  box.innerHTML = `
+    <div class="env-status-row"><div class="env-status-key">引擎检测状态</div><div>${okBadge}${srcText}</div></div>
+    <div class="env-status-row"><div class="env-status-key">DemeterPerl 目录</div><div class="env-status-val">${fmtPath(env.demeter_base)}</div></div>
+    <div class="env-status-row"><div class="env-status-key">perl.exe</div><div class="env-status-val">${fmtPath(env.perl_exe)}</div></div>
+    <div class="env-status-row"><div class="env-status-key">feff6.exe</div><div class="env-status-val">${fmtPath(env.feff6_exe)}</div></div>
+    <div class="env-status-row"><div class="env-status-key">IFEFFIT 目录</div><div class="env-status-val">${fmtPath(env.ifeffit_dir)}</div></div>
+    <div class="env-status-row"><div class="env-status-key">Demeter 版本</div><div class="env-status-val">${env.demeter_version ? escHtml(env.demeter_version) : '<span style="color:var(--muted);">未知</span>'}</div></div>
+    ${env.message ? `<div style="margin-top:4px;font-size:11.5px;color:${env.ok ? '#86efac' : '#fbbf24'};">${escHtml(env.message)}</div>` : ''}
+  `;
+
+  const hints = [];
+  if (env.saved_demeter_base) hints.push(`settings.json 已保存: <code>${escHtml(env.saved_demeter_base)}</code>`);
+  if (env.env_demeter_base) hints.push(`环境变量 DEMETER_BASE: <code>${escHtml(env.env_demeter_base)}</code>`);
+  document.getElementById('demeterPathSourcesHint').innerHTML = hints.length
+    ? hints.join(' &nbsp;|&nbsp; ')
+    : '提示：留空保存将恢复自动检测（优先环境变量 DEMETER_BASE 或常见安装目录）。';
+}
+
+async function testDemeterSettings(save=false) {
+  const input = document.getElementById('demeterBaseInput');
+  const demeterBase = input.value.trim();
+  const btnTest = document.getElementById('btnTestDemeter');
+  const btnSave = document.getElementById('btnSaveDemeter');
+  const fb = document.getElementById('settingsModalFeedback');
+
+  btnTest.disabled = true;
+  btnSave.disabled = true;
+  fb.style.display = 'block';
+  fb.innerHTML = `<div class="diag-item"><span class="pill pill-WARN">检测中</span><div>正在检测 DemeterPerl / perl.exe / feff6.exe / IFEFFIT...</div></div>`;
+
+  try {
+    const r = await fetch('/api/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ demeter_base: demeterBase, save: !!save }),
+    });
+    const d = await r.json();
+    if (!d.ok && !d.env) throw new Error(d.error || '配置检测失败');
+
+    const envOk = !!(d.env && d.env.ok);
+    const didSave = !!save && (d.saved !== false) && (envOk || demeterBase === '');
+
+    if (d.env) {
+      renderEnvStatusDetails(d.env, d.settings || {});
+      if (didSave) {
+        updateDemeterEnvUI(d.env);
+      }
+    }
+    const pillCls = envOk ? 'pill-PASS' : 'pill-FAIL';
+    const pillTxt = didSave
+      ? (envOk ? '已保存' : '已重置自动检测')
+      : (envOk ? '检测通过' : (save ? '未保存' : '未通过'));
+    let msg;
+    if (didSave) {
+      msg = envOk
+        ? `Demeter 路径检测通过并已保存至 settings.json：${d.env.demeter_base || demeterBase || '自动检测'}`
+        : `已清空自定义路径并恢复自动检测，但当前未检测到 Demeter：${(d.env && d.env.message) || ''}`;
+    } else if (envOk) {
+      msg = '路径检测通过！点击“检测并保存”将其写入本地 settings.json。';
+    } else {
+      const detail = (d.env && d.env.message) || d.error || '未在该目录找到完整的 DemeterPerl 环境。';
+      msg = save ? `检测未通过，未写入 settings.json：${detail}` : detail;
+    }
+
+    fb.innerHTML = `<div class="diag-item"><span class="pill ${pillCls}">${pillTxt}</span><div>${escHtml(msg)}</div></div>`;
+
+    if (didSave && envOk) {
+      showStatus(`Demeter 环境配置已保存并就绪 (${d.env.demeter_base || demeterBase})。`);
+      if (document.getElementById('dataFilePath').value.trim() && !lastDataPreview) {
+        previewDataSpectra();
+      }
+    }
+  } catch (err) {
+    fb.innerHTML = `<div class="diag-item"><span class="pill pill-FAIL">出错</span><div>${escHtml(err.message)}</div></div>`;
+  } finally {
+    btnTest.disabled = false;
+    btnSave.disabled = false;
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSettingsModal();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  drawPreFitPreviews();
+  refreshMeta();
+});
+</script>
+</body>
+</html>

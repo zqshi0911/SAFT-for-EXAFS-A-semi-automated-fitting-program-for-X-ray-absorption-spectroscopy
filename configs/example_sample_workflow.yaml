@@ -1,0 +1,33 @@
+# Template: Standard Foil S0^2 Calibration -> Catalyst Sample Multi-Shell Fitting
+# Replace `data_file` paths with your own raw synchrotron scans or Athena .prj files.
+jobs:
+  # 1. Calibrate S0^2 from reference metal Foil (stores 'Fe_K' in calibrations.json)
+  - name: Fe_Foil_Ref
+    data_file: path/to/Fe_foil.dat
+    mode: foil
+    structure: Fe_bcc
+    n_shells: 1
+    calibration_name: Fe_K
+    output_dir: results
+
+  # 2. Fit a single-atom / nanoparticle catalyst using calibrated Fe_K S0^2
+  # Uncomment and point to your sample scan:
+  # - name: Fe_SAC_Sample
+  #   data_file: path/to/Fe_SAC.dat
+  #   mode: sample
+  #   column_mode: fluorescence     # or 'transmission' / 'auto'
+  #   calibration_name: Fe_K        # automatically loads S0^2 from Step 1
+  #   kmin: 3.0
+  #   kmax: 11.5
+  #   rmin: 1.0
+  #   rmax: 2.8
+  #   kweights: [1, 2, 3]
+  #   paths:
+  #     - label: Fe-N
+  #       structure_source: pair:Fe-N@1.95
+  #       cn_init: 4.0
+  #     - label: Fe-Fe
+  #       structure_source: Fe_bcc
+  #       path_index: 1
+  #       cn_init: 2.0
+  #   output_dir: results

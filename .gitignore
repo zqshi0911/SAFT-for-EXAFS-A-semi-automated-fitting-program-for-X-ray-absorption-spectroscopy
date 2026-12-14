@@ -1,0 +1,34 @@
+# Python bytecode & caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments & packaging
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Runtime outputs, caches, and user-specific local state
+results/
+cache/
+uploads/
+calibrations.json
+settings.json
+
+# Local sample/experimental datasets and private configs
+*-test/
+test/
+configs/local/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

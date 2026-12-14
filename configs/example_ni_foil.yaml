@@ -1,0 +1,12 @@
+# Example: Metal Foil S0^2 calibration (replace data_file with your foil scan)
+jobs:
+  - name: Cu_Foil_1stShell
+    data_file: path/to/Cu_foil.dat
+    mode: foil
+    structure: Cu_fcc
+    n_shells: 1
+    kweights: [1, 2, 3]
+    calibration_name: Cu_K
+    output_dir: results
+    save_demeter_projects: true
+    global_presearch: true
